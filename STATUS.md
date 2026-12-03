@@ -4,15 +4,18 @@
 - ✅ המשחק בנוי: חידה יומית, 3 רמות שלבים (3/4/5 אותיות × 40 שלבים), חידה אקראית לפי קושי, משחק עם חברים (עד 5), מכשיר קשר ותגובות, שיתוף, עברית + אנגלית.
 - ✅ בדיקות: 57 בדיקות יחידה (כולל 1,000 חידות אקראיות שכולן פתירות) + 30 בדיקות דפדפן (נייד + מחשב, כולל מולטיפלייר עם כמה שחקנים מדומים).
 - ✅ Android: APK חתום נבנה בסשן (חתימה SHA-256 ‏`31:E3:88:3C:…:6D:E4`).
-- 🚧 שחרור v1.0.0 – בתהליך.
+- ✅ **v1.0.0 שוחרר** עם כל הקבצים: Android (APK), Windows (exe), Linux (deb + AppImage). האתר באוויר ונבדק.
 
 ## קישורים
 | מה | קישור |
 |---|---|
 | משחק בדפדפן | https://israelb014.github.io/sulam-milim/ |
 | דף הורדות | https://israelb014.github.io/sulam-milim/download/ |
-| קישור קצר | https://ib-fix.com/sulam (ראו "חסמים") |
-| שחרורים | https://github.com/israelb014/sulam-milim/releases/latest |
+| קישור קצר | https://ib-fix.com/sulam – **עדיין לא פעיל** (ראו "חסמים", סעיף 2) |
+| שחרור v1.0.0 | https://github.com/israelb014/sulam-milim/releases/tag/v1.0.0 |
+| Android | https://github.com/israelb014/sulam-milim/releases/latest/download/sulam-milim.apk |
+| Windows | https://github.com/israelb014/sulam-milim/releases/latest/download/sulam-milim-setup.exe |
+| Linux | https://github.com/israelb014/sulam-milim/releases/latest/download/sulam-milim.deb · [AppImage](https://github.com/israelb014/sulam-milim/releases/latest/download/sulam-milim.AppImage) |
 
 ## מבנה
 - `src/` – המשחק (Vite + JS, בלי פריימוורק). `src/lib/ladder.js` – גרף המילים, BFS, מחולל חידות ובדיקת מהלך.
@@ -43,3 +46,4 @@
 - 03.12.2026 – מולטיפלייר (מארח קובע, העברת מארח, חזרה אחרי ניתוק), מכשיר קשר ותגובות (SVG), שיתוף (וואטסאפ/טלגרם/מייל/העתקה/שיתוף מערכת).
 - 03.12.2026 – ניקוי מילות חידה (מילות יחס, שמות, צורות עם תחיליות), שלבים ראשונים רק ממילים יומיומיות.
 - 03.12.2026 – workflows, דף הורדות, קישור קצר, migration, בדיקות יחידה ודפדפן, APK חתום.
+- 03.12.2026 – **v1.0.0 שוחרר** דרך ה-CI (תג נוצר אוטומטית מ-main). 4 הקבצים נבדקו להורדה, האתר מחזיר version 1.0.0 והחידה היומית נטענת בלי שגיאות.
