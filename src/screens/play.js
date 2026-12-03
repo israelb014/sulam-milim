@@ -82,6 +82,7 @@ export default async function playScreen(app, q) {
   }
   game ||= new Game({ dict, ...spec });
   ctx.game = game;
+  if (navigator.webdriver) window.__sm = { game, spec }; // end-to-end tests read the solution from here
 
   const n = spec.start.length;
   const L = spec.lang;
