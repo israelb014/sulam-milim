@@ -11,7 +11,7 @@
 |---|---|
 | משחק בדפדפן | https://israelb014.github.io/sulam-milim/ |
 | דף הורדות | https://israelb014.github.io/sulam-milim/download/ |
-| קישור קצר | https://ib-fix.com/sulam – **עדיין לא פעיל** (ראו "חסמים", סעיף 2) |
+| קישור קצר | בוטל – השיתופים משתמשים בכתובת GitHub Pages (ראו סעיף 2) |
 | שחרור v1.0.0 | https://github.com/israelb014/sulam-milim/releases/tag/v1.0.0 |
 | Android | https://github.com/israelb014/sulam-milim/releases/latest/download/sulam-milim.apk |
 | Windows | https://github.com/israelb014/sulam-milim/releases/latest/download/sulam-milim-setup.exe |
@@ -37,11 +37,7 @@
 
 ## חסמים (דורשים פעולה חד-פעמית של בעל ה-repo)
 1. **טבלאות Supabase** – ה-migration מוכן (`supabase/migrations/20261203000000_sulam_tables.sql`) אבל אין לסשן גישת ניהול לפרויקט, אז הוא לא הורץ. המשחק לא תלוי בטבלאות: החדרים עובדים על Realtime Broadcast + Presence. עד שהטבלאות קיימות, הרישום האנונימי של חדרים ותוצאות יומיות פשוט כבוי.
-2. **ib-fix.com/sulam** – עדיין לא פעיל. נבדק 03.12:
-   - ל-merotz-wiki אין secrets של FTP (ib-fix.com/wiki מחזיר 404).
-   - ל-fathersapp ול-TsamidHazaav יש secret ‏`FTP_PASSWORD` לחשבון `deploy@ib-fix.com`, אבל לפי התיעוד שלהם החשבון נעול על תת-תיקייה (`public_html/father` לפי fathersapp, `public_html/loop` לפי TsamidHazaav – התיעוד סותר). חשבון FTP של cPanel לא יכול לצאת מהתיקייה שלו, כך שכנראה אי אפשר להגיע ממנו ל-`public_html/sulam`.
-   - הוכן workflow נפרד ל-fathersapp (קובץ חדש בלבד, בענף נפרד `sulam-shortlink` כדי לא להפעיל את הפריסה של father): בודק לאן החשבון מגיע; אם הוא מגיע ל-`public_html` – מעלה רק את `/sulam` וממזג assetlinks; אם לא – לא מעלה כלום. **הדחיפה ל-fathersapp נחסמה ע"י מערכת ההרשאות של הסשן**, ולכן לא רץ.
-   - דרך שבטוח תעבוד: ב-cPanel ← FTP Accounts ליצור חשבון שהתיקייה שלו `public_html`, ולהוסיף ל-sulam-milim את `IBFIX_FTP_USERNAME` / `IBFIX_FTP_PASSWORD` – ה-workflow ‏`ibfix.yml` כאן מוכן ויפרוס לבד, ואז האתר יעבור לקישורים הקצרים אוטומטית.
+2. **ib-fix.com/sulam – בוטל.** נבדק בפועל 03.12 דרך workflow נפרד ב-fathersapp: חשבון ה-FTP ‏`deploy@ib-fix.com` נעול בתוך תת-תיקייה (בשורש שלו אין `father`/`loop`, ואין גישה למעלה), כך שאי אפשר ליצור ממנו את `public_html/sulam`. **לא הועלה שום קובץ**, ‏/father ו-/loop ממשיכים לעבוד (200). ה-workflow הוסר; הענף `sulam-shortlink` ב-fathersapp זהה עכשיו בתוכן ל-main (מחיקת ענפים חסומה בסשן – אפשר למחוק אותו ידנית מתי שנוח, הוא לא מריץ כלום). קישורי השיתוף נשארים על GitHub Pages. התיקייה `ibfix-sulam/` ו-`ibfix.yml` נשארים רדומים: אם פעם ייווצר חשבון FTP עם שורש `public_html` וה-secrets ‏`IBFIX_FTP_USERNAME`/`IBFIX_FTP_PASSWORD` יתווספו כאן, הקישור יעלה והשיתופים יעברו אליו אוטומטית.
 3. ~~מפתח החתימה של Android~~ – **נפתר:** ה-keystore שמור ב-repo ‏(`keystore/sulam-milim-release.jks`, ‏PKCS12, ‏RSA 4096, alias ‏`sulam`). הסיסמה **לא** ב-repo – היא אצל בעל ה-repo. כל גרסה עתידית נחתמת בסשן עם `scripts/build-apk.sh` (ראו `keystore/README.md`).
 
 ## יומן
@@ -52,3 +48,4 @@
 - 03.12.2026 – workflows, דף הורדות, קישור קצר, migration, בדיקות יחידה ודפדפן, APK חתום.
 - 03.12.2026 – **v1.0.0 שוחרר** דרך ה-CI (תג נוצר אוטומטית מ-main). 4 הקבצים נבדקו להורדה, האתר מחזיר version 1.0.0 והחידה היומית נטענת בלי שגיאות.
 - 03.12.2026 – ה-keystore נשמר ב-repo (הסיסמה חזקה – 24 תווים אקראיים – אז לא נוצר מפתח חדש ואין צורך ב-v1.0.1). נוסף `scripts/build-apk.sh` לחתימה בסשן.
+- 03.12.2026 – ib-fix.com/sulam: בדיקה בפועל הראתה שחשבון ה-FTP הקיים נעול בתת-תיקייה → הקישור הקצר בוטל, לא הועלה כלום, father/loop תקינים.
