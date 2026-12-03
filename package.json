@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build && npm run build:app",
     "build:web": "vite build",
-    "build:app": "VITE_BASE=./ VITE_TARGET=app vite build --outDir dist-app",
+    "build:app": "node scripts/build-app.mjs",
     "preview": "vite preview",
     "levels": "node scripts/gen-levels.mjs",
     "test": "npm run test:unit && playwright test",

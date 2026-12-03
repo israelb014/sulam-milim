@@ -130,6 +130,12 @@ jobs:
       - name: Crash reporting config (single source)
         shell: bash
         run: cp config/crash-reporting.json desktop/crash-reporting.json
+      - name: Bundle the game into the app (works offline)
+        shell: bash
+        run: |
+          npm ci
+          npm run build:app
+          cd desktop && npm run web
       - run: npx electron-builder --linux deb AppImage --publish never
         working-directory: desktop
       - uses: actions/upload-artifact@v4
@@ -159,6 +165,12 @@ jobs:
       - name: Crash reporting config (single source)
         shell: bash
         run: cp config/crash-reporting.json desktop/crash-reporting.json
+      - name: Bundle the game into the app (works offline)
+        shell: bash
+        run: |
+          npm ci
+          npm run build:app
+          cd desktop && npm run web
       - run: npx electron-builder --win nsis --publish never
         working-directory: desktop
       - uses: actions/upload-artifact@v4
