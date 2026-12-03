@@ -1,34 +1,48 @@
 name: Release apps (Android, Windows, Linux)
 
+# Releases the version in package.json. Runs on every push to main: when the tag v<version> already exists nothing
+# happens; otherwise the tag is created here (GITHUB_TOKEN) and the apps are built and published as a GitHub release.
+# Bumping "version" in package.json + desktop/package.json (and adding a changelog entry) is all a release needs.
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
+    paths-ignore: ['**.md', 'ibfix-sulam/**']
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Tag to (re)build, e.g. v1.0.0'
-        required: true
 
 permissions:
   contents: write
   actions: write
 
-env:
-  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  # manual run: create the tag on the dispatched commit if it does not exist yet (GITHUB_TOKEN pushes don't re-trigger)
   tag:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      go: ${{ steps.v.outputs.go }}
     steps:
       - uses: actions/checkout@v4
-      - name: Version matches the tag
+      - name: New version?
+        id: v
         run: |
           V=$(node -p "require('./package.json').version")
-          if [ "v$V" != "$TAG" ]; then echo "package.json is $V but the tag is $TAG – refusing to release"; exit 1; fi
-      - name: Ensure tag exists
+          D=$(node -p "require('./desktop/package.json').version")
+          if [ "$V" != "$D" ]; then echo "::error::package.json is $V but desktop/package.json is $D"; exit 1; fi
+          TAG="v$V"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "$TAG already released – nothing to do"; echo "go=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create the tag
+        if: steps.v.outputs.go == '1'
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
         run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then echo "tag $TAG exists"; exit 0; fi
           git config user.name "sulam-milim-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "סולם מילים $TAG"
@@ -36,23 +50,22 @@ jobs:
 
   tests:
     needs: tag
+    if: needs.tag.outputs.go == '1'
     uses: ./.github/workflows/tests.yml
 
-  # Signed only with the release key: runs when the ANDROID_KEYSTORE_* secrets exist. Without them the APK is
-  # built and signed outside CI with the same key and attached to the release (see STATUS.md).
+  # Android: built here when the signing secrets exist (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+  # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Otherwise the APK signed with the same key outside CI is taken from
+  # release-assets/ – after checking its version and that its signature matches ibfix-sulam/well-known/assetlinks.json.
   android:
-    needs: tests
+    needs: [tag, tests]
     runs-on: ubuntu-latest
     env:
+      TAG: ${{ needs.tag.outputs.tag }}
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
-      - name: Signing key available?
-        if: env.HAS_KEY != 'true'
-        run: echo "::notice::No ANDROID_KEYSTORE_BASE64 secret – the APK is attached to the release separately."
       - uses: actions/checkout@v4
-        if: env.HAS_KEY == 'true'
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.tag.outputs.tag }}
       - uses: actions/setup-node@v4
         if: env.HAS_KEY == 'true'
         with:
@@ -69,73 +82,63 @@ jobs:
           SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           yes | $SDKM --licenses > /dev/null || true
           $SDKM "platforms;android-36" "build-tools;36.0.0" "platform-tools" > /dev/null
-      - run: npm ci
-        if: env.HAS_KEY == 'true'
-      - run: npx cap sync android
-        if: env.HAS_KEY == 'true'
-      - name: Decode signing key
+      - name: Build signed APK
         if: env.HAS_KEY == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-      - name: Android unit tests (crash reporter logic)
-        if: env.HAS_KEY == 'true'
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew testReleaseUnitTest --no-daemon --stacktrace
-      - name: Build signed APK
-        if: env.HAS_KEY == 'true'
-        working-directory: android
-        env:
-          APP_VERSION: ${{ env.TAG }}
+          APP_VERSION: ${{ needs.tag.outputs.tag }}
           SM_KEYSTORE: ${{ runner.temp }}/release.jks
           SM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           SM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           SM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          npm ci
+          npm run build:app
+          npx cap sync android
+          cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew testReleaseUnitTest assembleRelease --no-daemon --stacktrace
           mkdir -p ../out
           cp app/build/outputs/apk/release/app-release.apk ../out/sulam-milim.apk
-      - name: Verify signature
-        if: env.HAS_KEY == 'true'
+      - name: Use the APK signed outside CI
+        if: env.HAS_KEY != 'true'
+        run: |
+          mkdir -p out
+          test -f release-assets/sulam-milim.apk || { echo "::error::no signing secrets and no release-assets/sulam-milim.apk"; exit 1; }
+          cp release-assets/sulam-milim.apk out/sulam-milim.apk
+      - name: Verify version and signature
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/aapt2 dump badging out/sulam-milim.apk | head -1 | tee badging.txt
+          grep -q "versionName='${TAG#v}'" badging.txt || { echo "::error::APK version is not ${TAG#v}"; exit 1; }
+          grep -q "name='com.ibfix.sulammilim'" badging.txt || { echo "::error::wrong package"; exit 1; }
           $BT/apksigner verify --print-certs out/sulam-milim.apk | tee certs.txt | head -5
-          # App Links (github.io + ib-fix.com/wiki) only verify if the APK is signed with the key in assetlinks.json
+          # App Links (github.io + ib-fix.com/sulam) only verify if the APK is signed with the key in assetlinks.json
           WANT=$(node -e "console.log(require('./ibfix-sulam/well-known/assetlinks.json')[0].target.sha256_cert_fingerprints[0].replace(/:/g,'').toLowerCase())")
           grep -q "SHA-256 digest: $WANT" certs.txt || { echo "::error::APK signing key does not match ibfix-sulam/well-known/assetlinks.json"; exit 1; }
       - uses: actions/upload-artifact@v4
-        if: env.HAS_KEY == 'true'
         with:
           name: android
           path: out/sulam-milim.apk
 
   linux:
-    needs: tests
+    needs: [tag, tests]
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.tag.outputs.tag }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Set version
-        working-directory: desktop
-        run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
-      - run: npm ci
-        working-directory: desktop
-      - name: Crash reporting config (single source)
-        shell: bash
-        run: cp config/crash-reporting.json desktop/crash-reporting.json
       - name: Bundle the game into the app (works offline)
-        shell: bash
         run: |
           npm ci
           npm run build:app
-          cd desktop && npm run web
+          cd desktop && npm ci && npm run web
       - run: npx electron-builder --linux deb AppImage --publish never
         working-directory: desktop
       - uses: actions/upload-artifact@v4
@@ -147,30 +150,23 @@ jobs:
             desktop/dist/latest-linux.yml
 
   windows:
-    needs: tests
+    needs: [tag, tests]
     runs-on: windows-latest
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.tag.outputs.tag }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Set version
-        working-directory: desktop
-        shell: bash
-        run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
-      - run: npm ci
-        working-directory: desktop
-      - name: Crash reporting config (single source)
-        shell: bash
-        run: cp config/crash-reporting.json desktop/crash-reporting.json
       - name: Bundle the game into the app (works offline)
         shell: bash
         run: |
           npm ci
           npm run build:app
-          cd desktop && npm run web
+          cd desktop && npm ci && npm run web
       - run: npx electron-builder --win nsis --publish never
         working-directory: desktop
       - uses: actions/upload-artifact@v4
@@ -182,17 +178,24 @@ jobs:
             desktop/dist/latest.yml
 
   release:
-    needs: [android, linux, windows]
-    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.windows.result == 'success' }}
+    needs: [tag, android, linux, windows]
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.tag.outputs.tag }}
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
+      - name: All files present
+        run: |
+          ls -la artifacts
+          for f in sulam-milim.apk sulam-milim-setup.exe sulam-milim.deb sulam-milim.AppImage latest.yml latest-linux.yml; do
+            test -s "artifacts/$f" || { echo "::error::missing $f"; exit 1; }
+          done
       - name: Release notes from changelog
         run: |
           node -e '
@@ -200,19 +203,19 @@ jobs:
             const v = process.env.TAG.replace(/^v/, "");
             const e = cl.find((x) => x.version === v) || cl[0];
             const lines = [`## ${e.title || "סולם מילים " + v}`, "", ...e.items.map((i) => "- " + i), "",
-              "**הורדה:** https://israelb014.github.io/sulam-milim/download/ · **קישור קצר:** https://ib-fix.com/sulam", "",
+              "**משחק בדפדפן:** https://israelb014.github.io/sulam-milim/ · **הורדה:** https://israelb014.github.io/sulam-milim/download/", "",
               "| פלטפורמה | קובץ |", "|---|---|",
               "| Android | sulam-milim.apk |", "| Windows | sulam-milim-setup.exe |", "| Linux (Debian/Ubuntu) | sulam-milim.deb |", "| Linux (כל הפצה) | sulam-milim.AppImage |"];
             require("fs").writeFileSync("notes.md", lines.join("\n"));
           '
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.TAG }}
-          name: סולם מילים ${{ env.TAG }}
+          tag_name: ${{ needs.tag.outputs.tag }}
+          name: סולם מילים ${{ needs.tag.outputs.tag }}
           body_path: notes.md
           make_latest: true
           files: artifacts/*
-      - name: Redeploy site (updates version.json for app update checks)
+      - name: Redeploy site (version.json "shell" = this release, for the apps' update checks)
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

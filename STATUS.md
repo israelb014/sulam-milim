@@ -21,7 +21,10 @@
 - `android/` – Capacitor. `desktop/` – Electron (המשחק ארוז בפנים ועובד בלי רשת).
 - `ibfix-sulam/` – תיקיית הקישור הקצר ל-ib-fix.com/sulam (PHP, זיהוי מכשיר).
 - `supabase/migrations/` – טבלאות `sulam_*` (RLS + GRANT מפורש באותו migration).
-- `.github/workflows/` – בדיקות, פריסת האתר (gh-pages), שחרור (Windows/Linux ב-CI), ib-fix.
+- `.github/workflows/` – בדיקות, פריסת האתר (gh-pages), שחרור, ib-fix.
+
+## איך משחררים גרסה
+מעלים את `version` ב-`package.json` וב-`desktop/package.json`, מוסיפים רשומה ב-`public/data/changelog.json` ודוחפים ל-main. ה-workflow ‏`release.yml` יוצר את התג, בונה Windows ו-Linux ומפרסם Release. ה-APK נלקח מ-`release-assets/` (נחתם מחוץ ל-CI עם אותו מפתח, וה-CI בודק גרסה וחתימה), עד שיהיו secrets לחתימה ב-CI.
 
 ## מילון
 - עברית: כל צורות Hspell באורך 3–5 (כ-105 אלף מילים חוקיות), בלי ניקוד; אותיות סופיות שוות לרגילות ומוצגות נכון בסוף מילה.
