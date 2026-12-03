@@ -359,7 +359,7 @@ function showResult(app, spec, game, res) {
   app.innerHTML = `
   <main class="screen result ${won ? 'won' : 'lost'}">
     <h1 class="res-title">${title}</h1>
-    ${won ? `<p class="res-sub muted">${res.steps === res.par ? `פתרתם במספר הצעדים המינימלי – ${res.par}!` : `פתרתם ב-${res.steps} צעדים (המינימום: ${res.par})`}${res.hints ? ` · ${res.hints === 1 ? 'רמז אחד' : `${res.hints} רמזים`}` : ''}</p>`
+    ${won ? `<p class="res-sub muted">${res.steps === res.par ? `פתרתם במספר הצעדים המינימלי: ${res.par} צעדים` : `פתרתם ב-${res.steps} צעדים (המינימום: ${res.par})`}${res.hints ? ` · ${res.hints === 1 ? 'רמז אחד' : `${res.hints} רמזים`}` : ''}</p>`
     : `<p class="res-sub muted">${res.status === 'timeout' ? 'הזמן נגמר לפני שהגעתם למטרה.' : ''} ככה אפשר היה לפתור:</p>`}
     <div class="res-ladders">
       ${words.length ? `<section class="res-col"><h3>הפתרון שלך</h3>${ladderHtml(words, { compact: true, hinted: game?.hinted || [] })}</section>` : ''}

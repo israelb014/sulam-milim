@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url)));
 const target = process.env.VITE_TARGET || 'web'; // web = GitHub Pages · app = bundled into Android / desktop
@@ -36,7 +37,11 @@ export default defineConfig({
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     __TARGET__: JSON.stringify(target),
   },
-  build: { target: 'es2020', assetsInlineLimit: 0 },
+  build: {
+    target: 'es2020', assetsInlineLimit: 0,
+    // the download page only exists on the website
+    rollupOptions: { input: target === 'web' ? { main: resolve(import.meta.dirname, 'index.html'), download: resolve(import.meta.dirname, 'download/index.html') } : undefined },
+  },
   server: { port: 5173, hmr: process.env.VITE_NO_HMR ? false : undefined },
   optimizeDeps: { include: ['@supabase/supabase-js', '@capacitor/core', '@capacitor/app', '@capacitor/haptics', '@capacitor/share'] },
 });

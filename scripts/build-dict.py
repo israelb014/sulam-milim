@@ -95,6 +95,7 @@ puzzle_en = [w for w in puzzle_en if w not in block_en]
 # ---------------- write ----------------
 LIMIT = {3: 900, 4: 2200, 5: 2600}       # most frequent clean words per length (Hebrew)
 LIMIT_EN = {3: 700, 4: 1800, 5: 2200}
+FAM = {'he': {3: 2400, 4: 7000, 5: 10000}, 'en': {3: 800, 4: 2600, 5: 3600}}
 os.makedirs(OUT, exist_ok=True)
 stats = {}
 for lang, valid, puzzle, lim in (('he', valid_he, puzzle_he, LIMIT), ('en', valid_en, puzzle_en, LIMIT_EN)):
@@ -103,7 +104,8 @@ for lang, valid, puzzle, lim in (('he', valid_he, puzzle_he, LIMIT), ('en', vali
         p = [w for w in puzzle if len(w) == n][:lim[n]]
         vs = set(v)
         assert all(w in vs for w in p)
-        fam = [w for w in (freq_he if lang == 'he' else puzzle_en_all) if len(w) == n]
+        # capped so that solutions don't run through rare words or names seen in subtitles
+        fam = [w for w in (freq_he if lang == 'he' else puzzle_en_all) if len(w) == n][:FAM[lang][n]]
         # file: line 1 = puzzle words (frequency order), line 2 = all valid words (sorted),
         #       line 3 = familiar words (every frequent valid word – solutions prefer these)
         with open(os.path.join(OUT, f'{lang}-{n}.txt'), 'w', encoding='utf-8') as fh:

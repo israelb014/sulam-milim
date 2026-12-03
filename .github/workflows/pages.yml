@@ -1,0 +1,67 @@
+name: Deploy site (GitHub Pages)
+
+# The site is served from the gh-pages branch (Pages "deploy from branch").
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'ibfix-sulam/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  deploy:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Latest released shell version
+        id: shell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || true)
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Short links live on ib-fix.com?
+        id: short
+        # share links switch to https://ib-fix.com/sulam only once the short-link folder really redirects rooms
+        run: |
+          GOT=$(curl -s -o /dev/null --max-time 15 -w '%{http_code} %{redirect_url}' https://ib-fix.com/sulam/ABCD || true)
+          echo "ib-fix.com/sulam/ABCD → $GOT"
+          if [ "$GOT" = "302 https://israelb014.github.io/sulam-milim/?room=ABCD" ]; then echo "on=1" >> "$GITHUB_OUTPUT"; else echo "on=0" >> "$GITHUB_OUTPUT"; fi
+      - name: Build
+        env:
+          SHELL_VERSION: ${{ steps.shell.outputs.version }}
+          VITE_SHORT_LINKS: ${{ steps.short.outputs.on }}
+        run: npm run build:web && touch dist/.nojekyll
+      - name: Publish to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: gh-pages
+          force_orphan: true
+          user_name: sulam-milim-bot
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: 'deploy ${{ github.sha }}'
+      - name: Live check
+        run: |
+          for i in $(seq 1 30); do
+            V=$(curl -s "https://israelb014.github.io/sulam-milim/version.json?$RANDOM" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).version" 2>/dev/null || true)
+            [ "$V" = "$(node -p "require('./package.json').version")" ] && { echo "live: $V"; exit 0; }
+            sleep 10
+          done
+          echo "::warning::site not updated yet (Pages may still be building)"

@@ -199,10 +199,12 @@ export const rngFrom = (seed) => mulberry32(typeof seed === 'number' ? seed : ha
  * [minSteps, maxSteps] and a shortest solution exists that uses familiar words only.
  * Returns {start, target, par, path, difficulty} or null after `tries` attempts.
  */
-export function generatePuzzle(dict, { rng = Math.random, minSteps = 3, maxSteps = 6, exclude, tries = 200 } = {}) {
-  const pool = dict.puzzle;
+export function generatePuzzle(dict, { rng = Math.random, minSteps = 3, maxSteps = 6, exclude, tries = 200, top = Infinity } = {}) {
+  // top: only the `top` most common puzzle words may be the start or the target (early levels use everyday words)
+  const pool = top < dict.puzzle.length ? dict.puzzle.slice(0, top) : dict.puzzle;
   if (!pool.length) return null;
   const g = graphOf(dict);
+  const topSet = top < dict.puzzle.length ? new Set(pool) : null;
   for (let t = 0; t < tries; t++) {
     const start = pool[Math.floor(rng() * pool.length)];
     if (exclude?.has(start)) continue;
@@ -215,6 +217,7 @@ export function generatePuzzle(dict, { rng = Math.random, minSteps = 3, maxSteps
       if (d < minSteps || d > maxSteps || !g.puz[i]) continue;
       if (full[i] !== d) continue; // a shorter route through rare words exists → par would differ from the shown solution
       if (exclude?.has(dict.valid[i])) continue;
+      if (topSet && !topSet.has(dict.valid[i])) continue;
       cands.push(i);
     }
     if (!cands.length) continue;

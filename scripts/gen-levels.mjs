@@ -27,6 +27,8 @@ for (const lang of ['he', 'en']) {
     for (let i = 0; i < LEVELS; i++) {
       const steps = levelSteps(n, i);
       let p = null;
+      const top = 120 + i * 60; // the first levels use only the most common words
+      for (let s = steps; !p && s >= 3; s--) p = generatePuzzle(d, { rng, minSteps: s, maxSteps: s, exclude: used, tries: 400, top });
       for (let s = steps; !p && s >= 3; s--) p = generatePuzzle(d, { rng, minSteps: s, maxSteps: s, exclude: used, tries: 400 });
       if (!p) throw new Error(`no level ${lang}-${n} #${i + 1}`);
       used.add(p.start); used.add(p.target);

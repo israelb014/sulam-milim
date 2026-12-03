@@ -1,0 +1,21 @@
+# סולם מילים – short links. Applies to /sulam only (this folder); nothing outside it is touched.
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+# /sulam (no trailing slash) must not get a cached 301 to /sulam/ – index.php answers it directly
+DirectorySlash Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # with DirectorySlash Off, mod_rewrite would skip "/sulam" (a directory without the slash) – let it through
+  RewriteOptions AllowNoSlash
+  # the release cache is never served
+  RewriteRule ^cache(/|$) - [F,L]
+  # every path under /sulam (including /sulam itself) goes to index.php, which decides where to redirect
+  RewriteCond %{REQUEST_URI} !/sulam/index\.php$
+  RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+  Header always set Pragma "no-cache"
+</IfModule>

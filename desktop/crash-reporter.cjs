@@ -18,8 +18,8 @@ function scrub(text) {
   return String(text ?? '')
     .replace(/[A-Za-z]:\\Users\\[^\\\s]+/g, 'C:\\Users\\[user]')
     .replace(/\/(home|Users)\/[^/\s]+/g, '/$1/[user]')
-    .replace(/([?&#](?:room|code)=)\d+/gi, '$1####')
-    .replace(/room-\d{4}/gi, 'room-####')
+    .replace(/([?&#](?:room|code)=)[A-Za-z0-9]+/gi, '$1####')
+    .replace(/(room-|sulam-room-)[A-Za-z0-9]{4}\b/gi, '$1####')
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]');
 }
 

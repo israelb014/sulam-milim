@@ -4,6 +4,7 @@ import { loadJSON, loadDict } from './dict.js';
 import { generatePuzzle, rngFrom } from './ladder.js';
 import { dateKey, dayIndex, dailyParams, nextStreak, currentStreak } from './daily-core.js';
 import { state, save } from './store.js';
+import { reportDaily } from './registry.js';
 
 export async function dailyPuzzle(lang, date = dateKey()) {
   const { len, min, max } = dailyParams(date);
@@ -32,6 +33,8 @@ export function recordDaily(lang, date, result) {
     d.streak = nextStreak(d.last, d.streak, date);
     d.last = date;
     d.best = Math.max(d.best || 0, d.streak);
+    // anonymous aggregate (date, language, steps, minimum, seconds, hints) – fire-and-forget
+    reportDaily({ date, lang, steps: result.steps, par: result.par, seconds: Math.round((result.time || 0) / 1000), hints: result.hints || 0 });
   }
   // keep the last 120 days
   const keys = Object.keys(d.results).sort();

@@ -11,6 +11,8 @@ export function toast(msg, ms = 2200) {
 }
 
 let stack = [];
+// leaving a screen closes its sheets/dialogs
+window.addEventListener('sm:route', () => { for (const o of [...stack]) o.close(); });
 export const overlayOpen = () => stack.length > 0;
 export function closeTop() { const top = stack[stack.length - 1]; if (top) { top.close(); return true; } return false; }
 

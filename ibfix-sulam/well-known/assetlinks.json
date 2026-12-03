@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ibfix.sulammilim",
+      "sha256_cert_fingerprints": ["31:E3:88:3C:81:01:7C:98:77:F2:FE:13:80:47:6A:88:A5:68:A9:39:8C:2B:27:A6:89:90:0E:B7:C7:83:6D:E4"]
+    }
+  }
+]

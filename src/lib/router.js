@@ -37,6 +37,7 @@ export async function render() {
   const fn = routes.get(r.path) || routes.get('/');
   if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { reportCaught(e); } }
   cleanup = null;
+  window.dispatchEvent(new Event('sm:route'));
   const id = ++navSeq;
   current = r;
   // fresh #app element per screen: delegated listeners that screens attach to it must not pile up across screens
