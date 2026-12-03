@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""
+Builds the bundled dictionaries (run once; outputs are committed under public/dict/).
+
+Hebrew
+  valid  : every inflected form in Hspell (hebrew.wgz, AGPL word data, apt package `hspell`) of 3-5 letters,
+           without niqqud, final letters folded (ך→כ ם→מ ן→נ ף→פ ץ→צ).
+  puzzle : words that are common (FrequencyWords he_50k, OpenSubtitles 2018, CC-BY-SA-4.0) AND have a clean
+           Hspell analysis as the word itself (noun / adjective without possessive suffix, or a basic verb form),
+           never a proper noun (Hspell "פרטי"), minus a blocklist of offensive / slang words.
+English
+  valid  : ENABLE word list (public domain) 3-5 letters.
+  puzzle : FrequencyWords en_50k ∩ ENABLE, minus blocklist.
+
+usage: python3 scripts/build-dict.py <src-dir with he_50k.txt en_50k.txt enable1.txt> <out-dir>
+"""
+import gzip, json, re, subprocess, sys, os
+
+SRC, OUT = sys.argv[1], sys.argv[2]
+HERE = os.path.dirname(os.path.abspath(__file__))
+FOLD = str.maketrans('ךםןףץ', 'כמנפצ')
+HEB = re.compile('^[א-ת]+$')
+
+def wunzip(path):
+    data = gzip.open(path).read().decode('iso-8859-8')
+    out, word, num = [], '', ''
+    for ch in data:
+        if ch.isdigit(): num += ch; continue
+        if num:
+            out.append(word); n = int(num); word = word[:len(word) - n] if n else word; num = ''
+        word += ch
+    if word: out.append(word)
+    return out
+
+def blocklist(name):
+    p = os.path.join(HERE, 'dict', name)
+    return set(l.strip() for l in open(p, encoding='utf-8') if l.strip() and not l.startswith('#'))
+
+# ---------------- Hebrew ----------------
+forms = [w for w in wunzip('/usr/share/hspell/hebrew.wgz') if HEB.match(w) and 3 <= len(w) <= 5]
+valid_he = sorted(set(w.translate(FOLD) for w in forms))
+spelled = {}  # folded -> original spelling (for hspell analysis)
+for w in forms: spelled.setdefault(w.translate(FOLD), w)
+
+freq_he = []
+seen = set()
+for line in open(os.path.join(SRC, 'he_50k.txt'), encoding='utf-8'):
+    w = line.split()[0]
+    if HEB.match(w) and 3 <= len(w) <= 5:
+        f = w.translate(FOLD)
+        if f in spelled and f not in seen: seen.add(f); freq_he.append(f)
+
+def analyse(words):
+    """hspell -l: analyses of each word itself (not prefix combinations)."""
+    text = '\n'.join(spelled[w] for w in words) + '\n'
+    p = subprocess.run(['hspell', '-l'], input=text.encode('iso-8859-8'), capture_output=True)
+    res, cur, own = {}, None, False
+    for line in p.stdout.decode('iso-8859-8').splitlines():
+        if line.startswith('מילה חוקית: '):
+            cur = line.split(': ', 1)[1].strip().translate(FOLD); own = True; res.setdefault(cur, [])
+        elif line.startswith('צירוף חוקי') or line.startswith('מילה שגויה'):
+            own = False
+        elif line.startswith('\t') and own and cur:
+            res[cur].append(line.strip())
+    return res
+
+def clean(analyses):
+    if any('פרטי' in a for a in analyses): return False
+    for a in analyses:
+        m = re.match(r'^[^(]+\((.*)\)$', a)
+        if not m: continue
+        f = m.group(1).split(',')
+        pos = f[0]
+        if 'כינוי' in a: continue
+        if pos in ('ע', 'ת') and 'סמיכות' not in f: return True
+        if pos == 'פ' and ('עבר' in f and '3' in f and 'יחיד' in f and 'ז' in f): return True
+        if pos == 'פ' and 'הווה' in f and 'סמיכות' not in f: return True
+    return False
+
+block_he = set(w.translate(FOLD) for w in blocklist('blocklist-he.txt'))
+an = analyse(freq_he)
+puzzle_he = [w for w in freq_he if clean(an.get(w, [])) and w not in block_he]
+
+# ---------------- English ----------------
+enable = set(l.strip() for l in open(os.path.join(SRC, 'enable1.txt')) if re.match('^[a-z]{3,5}$', l.strip()))
+valid_en = sorted(enable)
+block_en = blocklist('blocklist-en.txt')
+puzzle_en, seen = [], set()
+for line in open(os.path.join(SRC, 'en_50k.txt'), encoding='utf-8'):
+    w = line.split()[0].lower()
+    if w in enable and w not in seen: seen.add(w); puzzle_en.append(w)
+puzzle_en_all = list(puzzle_en)
+puzzle_en = [w for w in puzzle_en if w not in block_en]
+
+# ---------------- write ----------------
+LIMIT = {3: 900, 4: 2200, 5: 2600}       # most frequent clean words per length (Hebrew)
+LIMIT_EN = {3: 700, 4: 1800, 5: 2200}
+os.makedirs(OUT, exist_ok=True)
+stats = {}
+for lang, valid, puzzle, lim in (('he', valid_he, puzzle_he, LIMIT), ('en', valid_en, puzzle_en, LIMIT_EN)):
+    for n in (3, 4, 5):
+        v = [w for w in valid if len(w) == n]
+        p = [w for w in puzzle if len(w) == n][:lim[n]]
+        vs = set(v)
+        assert all(w in vs for w in p)
+        fam = [w for w in (freq_he if lang == 'he' else puzzle_en_all) if len(w) == n]
+        # file: line 1 = puzzle words (frequency order), line 2 = all valid words (sorted),
+        #       line 3 = familiar words (every frequent valid word – solutions prefer these)
+        with open(os.path.join(OUT, f'{lang}-{n}.txt'), 'w', encoding='utf-8') as fh:
+            fh.write(' '.join(p) + '\n' + ' '.join(v) + '\n' + ' '.join(fam) + '\n')
+        stats[f'{lang}-{n}'] = {'valid': len(v), 'puzzle': len(p)}
+print(json.dumps(stats, ensure_ascii=False))
