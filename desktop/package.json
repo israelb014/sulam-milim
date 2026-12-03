@@ -1,0 +1,102 @@
+{
+  "name": "sulam-milim",
+  "productName": "Sulam Milim",
+  "version": "1.0.0",
+  "description": "סולם מילים – משחק סולם מילים בעברית",
+  "main": "main.cjs",
+  "author": {
+    "name": "ib-fix",
+    "email": "ib@ib-fix.com"
+  },
+  "homepage": "https://israelb014.github.io/sulam-milim/",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "web": "node -e \"const fs=require('fs');fs.rmSync('web',{recursive:true,force:true});fs.cpSync('../dist-app','web',{recursive:true});fs.copyFileSync('../config/crash-reporting.json','crash-reporting.json')\"",
+    "prestart": "npm run web",
+    "dist:linux": "npm run web && electron-builder --linux deb AppImage --publish never",
+    "dist:win": "npm run web && electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.ibfix.sulammilim",
+    "productName": "Sulam Milim",
+    "executableName": "sulam-milim",
+    "copyright": "© ib-fix",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lib.cjs",
+      "crash-reporter.cjs",
+      "crash-reporting.json",
+      "build/icon.png",
+      "web/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "israelb014",
+        "repo": "sulam-milim",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "sulam-milim-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "סולם מילים",
+      "uninstallDisplayName": "סולם מילים",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "icon": "build/icons",
+      "category": "Game",
+      "synopsis": "משחק סולם מילים בעברית",
+      "desktop": {
+        "entry": {
+          "Name": "סולם מילים",
+          "Name[he]": "סולם מילים",
+          "Comment": "Hebrew word ladder game",
+          "StartupWMClass": "sulam-milim"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "deb": {
+      "artifactName": "sulam-milim.${ext}",
+      "packageName": "sulam-milim",
+      "maintainer": "ib-fix <ib@ib-fix.com>"
+    },
+    "appImage": {
+      "artifactName": "sulam-milim.${ext}"
+    }
+  },
+  "desktopName": "sulam-milim.desktop"
+}

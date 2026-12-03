@@ -1,0 +1,7 @@
+{
+  "_comment": "Single source of truth for crash reporting (web, Android, Windows/Linux). Reports go to ntfy.sh/<topic>. No accounts, no personal data.",
+  "server": "https://ntfy.sh",
+  "topic": "sm-crash-bhb5knd6yqwnwdvy5d7q",
+  "maxPerHour": 5,
+  "maxQueue": 20
+}

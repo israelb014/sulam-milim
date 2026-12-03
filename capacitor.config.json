@@ -1,0 +1,12 @@
+{
+  "appId": "com.ibfix.sulammilim",
+  "appName": "סולם מילים",
+  "webDir": "dist-app",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#120E0B",
+    "allowMixedContent": false
+  }
+}

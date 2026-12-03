@@ -1,0 +1,33 @@
+{
+  "name": "sulam-milim",
+  "private": true,
+  "version": "1.0.0",
+  "description": "סולם מילים – משחק סולם מילים (Word Ladder) בעברית",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && npm run build:app",
+    "build:web": "vite build",
+    "build:app": "VITE_BASE=./ VITE_TARGET=app vite build --outDir dist-app",
+    "preview": "vite preview",
+    "levels": "node scripts/gen-levels.mjs",
+    "test": "npm run test:unit && playwright test",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/share": "^8.0.3",
+    "@fontsource-variable/heebo": "^5.3.0",
+    "@supabase/supabase-js": "^2.119.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/cli": "^8.6.2",
+    "@playwright/test": "^1.65.1",
+    "vite": "^6.4.6",
+    "ws": "^8.23.0"
+  }
+}
