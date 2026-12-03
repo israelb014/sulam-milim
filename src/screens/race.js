@@ -8,6 +8,8 @@ import { ctx } from '../app.js';
 import { avatar, avatarColor } from '../lib/avatars.js';
 import { mountWalkie } from './walkie-ui.js';
 import { leaveWithin } from '../lib/room.js';
+import { play } from '../lib/sound.js';
+import { vibrate } from '../lib/haptics.js';
 
 export default function race(app) {
   const room = ctx.room;
@@ -27,11 +29,16 @@ export default function race(app) {
   const main = $('.race');
   const wk = mountWalkie(main, room, { where: 'race' });
 
+  let finishedIds = null;
+  let lastTickSec = null;
   function render() {
     const r = room.round;
     if (!r) return;
     const players = r.players;
     const prog = players.map((p) => room.progressOf(p.id));
+    const finNow = new Set(players.filter((p, i) => prog[i]?.status === 'finished').map((p) => p.id));
+    if (finishedIds && [...finNow].some((id) => !finishedIds.has(id) && id !== room.me.id)) { play('finish'); vibrate('finish'); }
+    finishedIds = finNow;
     const maxSteps = Math.max(r.par + 2, ...prog.map((x) => (x?.steps || 0) + 1));
     const fin = prog.filter((x) => x?.status === 'finished').length;
     const mine = room.progressOf(room.me.id);
@@ -64,6 +71,7 @@ export default function race(app) {
       t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
       setRing($('.race-ring'), rem / r.limit);
       $('.race-ring').classList.toggle('warn', rem < 10000);
+      if (rem > 0 && s <= 10 && s !== lastTickSec) { lastTickSec = s; play('tick', { urgent: s <= 3 }); }
     } else {
       const el = Math.max(0, Date.now() - room.hostToLocal(r.startAt));
       const s = Math.floor(el / 1000);

@@ -57,7 +57,8 @@ export default function round(app) {
     if (celebrated !== res.roundId) {
       celebrated = res.roundId;
       const mine = rows.find((x) => x.id === room.me.id);
-      if (mine?.rank === 1 && mine.points > 0) { play('win'); vibrate('success'); } else play('star');
+      const first = mine?.rank === 1 && mine.points > 0;
+      play('podium', { first }); vibrate(first ? 'perfect' : 'success');
     }
   }
   render();

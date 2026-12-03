@@ -54,8 +54,8 @@ export default function settings(app) {
       <span class="edit-ic">${icon('edit', { size: 20 })}</span>
     </button>
     <section class="card set-list">
-      ${row('sound', 'volume', 'צלילים', '', s.sound)}
-      ${row('vibration', 'vibrate', 'רטט', '', s.vibration)}
+      ${row('sound', 'volume', 'צלילים', 'הקלדה, צעדים, ניצחון, טיימר ומרוץ', s.sound)}
+      ${row('vibration', 'vibrate', 'רטט', 'משוב קל במגע, בשגיאה ובניצחון', s.vibration)}
       ${row('timer', 'timer', 'טיימר במשחק לבד', 'זמן מוגבל לכל שלב וחידה אקראית', s.timer)}
       ${row('voice', 'mic', 'השמע הודעות קול', 'מכשיר הקשר בחדרים', s.voice)}
       <div class="set-row lang-row"><span class="set-ic">${icon('globe', { size: 22 })}</span><span class="grow"><b>שפת מילים</b><small class="muted">המילון לחידות ולניחושים</small></span>
@@ -78,8 +78,8 @@ export default function settings(app) {
   for (const k of ['sound', 'vibration', 'timer', 'voice']) {
     app.querySelector(`#${k}`).onchange = (e) => {
       s[k] = e.target.checked; save();
-      if (k === 'sound' && s.sound) play('click');
-      if (k === 'vibration' && s.vibration) vibrate('medium');
+      if (k === 'sound' && s.sound) play('step', { step: 3 });
+      if (k === 'vibration' && s.vibration) vibrate('success');
       if (k === 'voice') try { localStorage.setItem('sm-voice-play', s.voice ? '1' : '0'); } catch {}
     };
   }

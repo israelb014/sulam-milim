@@ -167,7 +167,10 @@ export default async function playScreen(app, q) {
     }
     typed = '';
     errEl.hidden = true;
-    sfx(r.won ? 'win' : 'step'); vibrate(r.won ? 'success' : 'light');
+    if (r.won) {
+      const perfect = spec.kind !== 'mp' && game.stars() === 3;
+      sfx(perfect ? 'perfect' : 'win'); vibrate(perfect ? 'perfect' : 'success');
+    } else { sfx('step', { step: game.steps }); vibrate('medium'); }
     renderLadder();
     host.querySelector('.rung[data-i]')?.classList.add('just');
     afterMove();
@@ -248,6 +251,7 @@ export default async function playScreen(app, q) {
   // timer
   const tVal = $('.t-val');
   const tRing = $('.timer-ring');
+  let lastTickSec = null;
   function tick() {
     if (!alive) return;
     const now = Date.now();
@@ -255,15 +259,18 @@ export default async function playScreen(app, q) {
     if (startLocal && now < startLocal) {
       tVal.textContent = fmtShort(spec.limitMs || 0);
       const sec = Math.ceil((startLocal - now) / 1000);
-      if (cd && cd.dataset.s !== String(sec)) { cd.dataset.s = String(sec); cd.innerHTML = `<b>${sec}</b><span>${esc(display(spec.start))} ← ${esc(display(spec.target))}</span>`; sfx('tick'); }
+      if (cd && cd.dataset.s !== String(sec)) { cd.dataset.s = String(sec); cd.innerHTML = `<b>${sec}</b><span>${esc(display(spec.start))} ← ${esc(display(spec.target))}</span>`; sfx('count'); vibrate('tick'); }
       return;
     }
-    if (cd) { cd.remove(); sfx('go'); vibrate('medium'); }
+    if (cd) { cd.remove(); sfx('go'); vibrate('heavy'); }
     if (game.limitMs) {
       const rem = game.remaining(now);
       tVal.textContent = fmtShort(rem);
       setRing(tRing, rem / game.limitMs);
       tRing.classList.toggle('warn', rem < 10_000);
+      // ticks in the last ten seconds (the last three higher + a light buzz)
+      const secLeft = Math.ceil(rem / 1000);
+      if (!game.done && rem > 0 && secLeft <= 10 && secLeft !== lastTickSec) { lastTickSec = secLeft; sfx('tick', { urgent: secLeft <= 3 }); if (secLeft <= 3) vibrate('tick'); }
       if (!game.done && game.checkTime(now)) { renderLadder(); onEnd(); }
     } else {
       const el = game.elapsed(now);
@@ -278,8 +285,12 @@ export default async function playScreen(app, q) {
   let offRoom = null;
   if (spec.kind === 'mp') {
     const strip = $('.race-strip');
+    let finished = null; // ids already finished (a sound plays when someone else finishes)
     const renderStrip = () => {
       const room = ctx.room; if (!room?.round) return;
+      const now = new Set(room.round.players.filter((p) => room.progressOf(p.id)?.status === 'finished').map((p) => p.id));
+      if (finished && [...now].some((id) => !finished.has(id) && id !== room.me.id)) { sfx('finish'); vibrate('finish'); }
+      finished = now;
       strip.innerHTML = room.round.players.map((p) => {
         const pr = room.progressOf(p.id);
         const fin = pr?.status === 'finished';
@@ -382,7 +393,7 @@ function showResult(app, spec, game, res) {
     ${spec.kind === 'daily' ? `<button class="btn ghost sm center-btn" data-act="again">${icon('refresh', { size: 18 })} לשחק שוב (התוצאה לא תשתנה)</button>` : ''}
     <button class="link-btn" data-act="home2">חזרה לתפריט</button>
   </main>`;
-  if (won && res.stars) res.stars && [0, 1, 2].slice(0, res.stars).forEach((i) => setTimeout(() => sfx('star'), 250 + i * 180));
+  if (won && res.stars) res.stars && [0, 1, 2].slice(0, res.stars).forEach((i) => setTimeout(() => sfx('star', { i }), (res.stars === 3 ? 900 : 300) + i * 200));
   app.querySelectorAll('.res-stars .st').forEach((el, i) => { el.style.animationDelay = `${0.25 + i * 0.18}s`; });
   const text = () => resultText({ title: shareTitle, steps: res.steps, par: res.par, time: won ? fmtShort(res.time) : '', stars: won ? res.stars : 0, hints: res.hints });
   app.addEventListener('click', (e) => {
