@@ -18,3 +18,5 @@ tests/*.tmp.*
 desktop/crash-reporting.json
 desktop/web/
 dist-app/
+# the release keystore is kept in the repo on purpose (password is NOT in the repo – it is kept by the owner)
+!keystore/sulam-milim-release.jks
