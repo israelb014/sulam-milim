@@ -1,5 +1,5 @@
 // One ladder game (solo level, daily, free play or a room round). Pure logic + timing; no DOM.
-import { norm, checkMove, shortestPath, starsFor } from './ladder.js';
+import { norm, checkMove, bestPath, nextStep, starsFor } from './ladder.js';
 
 export class Game {
   /**
@@ -16,7 +16,7 @@ export class Game {
     this.start = norm(start);
     this.target = norm(target);
     this.par = par;
-    this.path = path || shortestPath(dict, start, target);
+    this.path = path || bestPath(dict, start, target);
     this.limitMs = limitMs;
     this.kind = kind;
     this.meta = meta;
@@ -57,13 +57,11 @@ export class Game {
     return true;
   }
 
-  /** Next word on a shortest path from the current word (familiar words preferred). Played automatically. */
+  /** Next word towards the target over common words only (also from a rare word the player chose). Played automatically. */
   hint(now = Date.now()) {
     if (this.done) return null;
-    const p = shortestPath(this.dict, this.current, this.target);
-    if (!p || p.length < 2) return null;
-    const next = p[1];
-    if (this.words.includes(next)) return null; // never happens on a shortest path
+    const next = nextStep(this.dict, this.current, this.target, this.words);
+    if (!next) return null;
     this.hints++;
     this.hinted.push(this.words.length);
     const r = this.submit(next, now);
@@ -71,7 +69,7 @@ export class Game {
   }
 
   /** Remaining moves on the best route from here (for "עוד X צעדים לפחות"). */
-  movesLeft() { const p = shortestPath(this.dict, this.current, this.target); return p ? p.length - 1 : null; }
+  movesLeft() { const p = bestPath(this.dict, this.current, this.target); return p ? p.length - 1 : null; }
 
   checkTime(now = Date.now()) {
     if (this.done || !this.limitMs) return false;

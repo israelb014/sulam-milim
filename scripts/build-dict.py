@@ -8,6 +8,11 @@ Hebrew
   puzzle : words that are common (FrequencyWords he_50k, OpenSubtitles 2018, CC-BY-SA-4.0) AND have a clean
            Hspell analysis as the word itself (noun / adjective without possessive suffix, or a basic verb form),
            never a proper noun (Hspell "פרטי"), minus a blocklist of offensive / slang words.
+  common : the ONLY words hints, the shown shortest solution and the minimum for stars may use. Frequent words whose
+           own Hspell analysis is a plain everyday form (noun / adjective not in construct state and without a possessive
+           suffix, a verb in past / present / future, or a function word), never a prefixed form ("לדם") or a name,
+           minus scripts/dict/rare-he.txt (archaic, biblical, names Hspell doesn't mark, crude words) – reviewed by hand.
+           Every other Hspell form is still accepted as the player's own guess.
 English
   valid  : ENABLE word list (public domain) 3-5 letters.
   puzzle : FrequencyWords en_50k ∩ ENABLE, minus blocklist.
@@ -77,9 +82,46 @@ def clean(analyses):
         if pos == 'פ' and 'הווה' in f and 'סמיכות' not in f: return True
     return False
 
+def words_file(name):
+    p = os.path.join(HERE, 'dict', name)
+    return set(w.translate(FOLD) for l in open(p, encoding='utf-8') if not l.startswith('#') for w in l.split())
+
 block_he = set(w.translate(FOLD) for w in blocklist('blocklist-he.txt'))
+rare_he = words_file('rare-he.txt')
 an = analyse(freq_he)
-puzzle_he = [w for w in freq_he if clean(an.get(w, [])) and w not in block_he]
+puzzle_he = [w for w in freq_he if clean(an.get(w, [])) and w not in block_he and w not in rare_he]
+
+def kind(analyses):
+    """plain = an everyday form of the word itself; semi = construct state / imperative only; reject = otherwise."""
+    best = 'reject'
+    for a in analyses:
+        m = re.match(r'^[^(]+\((.*)\)$', a)
+        if not m: continue
+        f = m.group(1).split(',')
+        if 'פרטי' in f or any(x.startswith('כינוי') for x in f): continue
+        pos = f[0]
+        if pos == 'x': return 'plain'
+        if pos in ('ע', 'ת') and 'סמיכות' not in f: return 'plain'
+        if pos == 'פ' and 'סמיכות' not in f and ('עבר' in f or 'הווה' in f or 'עתיד' in f): return 'plain'
+        best = 'semi'
+    return best
+
+# words Hspell also knows as a name, but that are everyday words first
+NAME_OK = set('''שלומ שלי שני מתי אלי נתנ קפה עשו צדק נפל שבט פרס דוב ברק גיא פרו אספ הבל חלמ קפא עוז חבש הדר קטר אדמ
+שומר אדומ פרטי שמות שירה חווה ציונ זוהר למדה מנחמ אוהד יונה יבנה דרור תמנע עודד הילה
+דברימ תקווה פרטית תהילה מלכימ יסמינ איילה'''.split())
+COMMON_CAP = {3: 1150, 4: 4500, 5: 5500}   # frequency rank (per length) of the last word that can still be "common"
+SEMI_CAP = {3: 300, 4: 0, 5: 0}            # construct-state / imperative only: just the very frequent (מדי, כדי, תני)
+
+def common_he(n):
+    out = []
+    for i, w in enumerate(x for x in freq_he if len(x) == n):
+        a = an.get(w, [])
+        if w in block_he or w in rare_he: continue
+        if any('פרטי' in x for x in a) and w not in NAME_OK: continue
+        k = kind(a)
+        if (k == 'plain' and i < COMMON_CAP[n]) or (k == 'semi' and i < SEMI_CAP[n]): out.append(w)
+    return out
 
 # ---------------- English ----------------
 enable = set(l.strip() for l in open(os.path.join(SRC, 'enable1.txt')) if re.match('^[a-z]{3,5}$', l.strip()))
@@ -95,7 +137,7 @@ puzzle_en = [w for w in puzzle_en if w not in block_en]
 # ---------------- write ----------------
 LIMIT = {3: 900, 4: 2200, 5: 2600}       # most frequent clean words per length (Hebrew)
 LIMIT_EN = {3: 700, 4: 1800, 5: 2200}
-FAM = {'he': {3: 2400, 4: 7000, 5: 10000}, 'en': {3: 800, 4: 2600, 5: 3600}}
+FAM = {'en': {3: 800, 4: 2600, 5: 3600}}
 os.makedirs(OUT, exist_ok=True)
 stats = {}
 for lang, valid, puzzle, lim in (('he', valid_he, puzzle_he, LIMIT), ('en', valid_en, puzzle_en, LIMIT_EN)):
@@ -105,10 +147,12 @@ for lang, valid, puzzle, lim in (('he', valid_he, puzzle_he, LIMIT), ('en', vali
         vs = set(v)
         assert all(w in vs for w in p)
         # capped so that solutions don't run through rare words or names seen in subtitles
-        fam = [w for w in (freq_he if lang == 'he' else puzzle_en_all) if len(w) == n][:FAM[lang][n]]
+        fam = common_he(n) if lang == 'he' else [w for w in puzzle_en if len(w) == n][:FAM['en'][n]]
+        fs = set(fam)
+        p = [w for w in p if w in fs]   # a puzzle's start / target is always a common word
         # file: line 1 = puzzle words (frequency order), line 2 = all valid words (sorted),
-        #       line 3 = familiar words (every frequent valid word – solutions prefer these)
+        #       line 3 = common words (the only words hints / shortest solutions / the minimum for stars use)
         with open(os.path.join(OUT, f'{lang}-{n}.txt'), 'w', encoding='utf-8') as fh:
             fh.write(' '.join(p) + '\n' + ' '.join(v) + '\n' + ' '.join(fam) + '\n')
-        stats[f'{lang}-{n}'] = {'valid': len(v), 'puzzle': len(p)}
+        stats[f'{lang}-{n}'] = {'valid': len(v), 'puzzle': len(p), 'common': len(fam)}
 print(json.dumps(stats, ensure_ascii=False))

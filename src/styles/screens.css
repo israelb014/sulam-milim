@@ -180,10 +180,24 @@
 .result.won .res-title { color: #ffe3b0; }
 .res-sub { text-align: center; margin: -6px 0 0; }
 .res-ladders { display: flex; justify-content: center; gap: 10px; align-items: flex-start; }
-.res-col { flex: 1; min-width: 0; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); border-radius: 16px; padding: 10px 4px; max-height: 42dvh; overflow: auto; }
+.res-col { flex: 1; min-width: 0; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); border-radius: 16px; padding: 10px 4px 12px; }
+/* the whole ladder is shown; only a long one (more than 10 rungs) scrolls inside its column, with room under the start
+   word and a soft fade that tells there is more */
+.res-scroll { padding-bottom: 4px; }
+.res-scroll.long { --rung: 38px; max-height: calc(var(--rung) * 10 + 34px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 26px;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 196, 140, .35) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent); }
+.res-scroll.long .ladder { padding-top: 12px; }
+/* tiles sized from the column width and the word length, so the ladder (with its rails) always fits in the column */
+.res-col { container-type: inline-size; }
+.res-col .ladder.compact { --t: min(30px, calc((100cqi - 44px - (var(--n, 4) - 1) * 3px) / var(--n, 4))); --lw: calc(var(--t) * var(--n, 4) + (var(--n, 4) - 1) * 3px); }
+.res-col .ladder.compact .tile { width: var(--t); height: calc(var(--t) + 2px); font-size: calc(var(--t) * .6); }
+.res-col .ladder.compact .rung::before { left: -12px; right: -12px; }
+.res-col .rung-n, .res-col .rung-hint { display: none; }
+.res-col .ladder .rail.r1 { right: calc(50% - var(--lw) / 2 - 15px); } .res-col .ladder .rail.r2 { left: calc(50% - var(--lw) / 2 - 15px); }
 .res-col h3 { font-size: 14px; text-align: center; color: var(--ink2); margin-bottom: 4px; }
 .res-col.best h3 { color: var(--accent); }
-.res-col .ladder .rail.r1 { right: calc(50% - var(--lw, 110px) / 2 - 14px); } .res-col .ladder .rail.r2 { left: calc(50% - var(--lw, 110px) / 2 - 14px); }
 .res-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 12px 8px; }
 .rs { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .rs b { font-size: 20px; font-weight: 900; }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  norm, display, diffCount, parseDict, isWord, neighbors, distances, shortestPath, generatePuzzle, rngFrom,
+  norm, display, diffCount, parseDict, isWord, neighbors, distances, shortestPath, generatePuzzle, rngFrom, nextStep, isCommonPath,
   checkMove, starsFor, difficultyOf, DIFFICULTY,
 } from '../../src/lib/ladder.js';
 import { Game } from '../../src/lib/game.js';
@@ -105,12 +105,77 @@ test('generator is deterministic for a seed (daily puzzle is the same for everyo
   assert.deepEqual(a, b);
 });
 
-test('shortestPath: same word, unreachable word, and preference for familiar words', () => {
+test('shortestPath: same word, common words only, length = BFS distance over common words', () => {
   const d = dict('he', 3);
   assert.deepEqual(shortestPath(d, 'טוב', 'טוב'), ['טוב']);
   const p = shortestPath(d, 'טוב', 'כוח');
-  assert.ok(p && legal(d, p));
-  assert.equal(p.length - 1, distances(d, 'טוב').get('כוח'));
+  assert.ok(p && legal(d, p) && isCommonPath(d, p));
+  assert.equal(p.length - 1, distances(d, 'טוב', { familiarOnly: true }).get('כוח'));
+});
+
+test('reported bug: גדי → מזח never goes through the archaic מזי (hint, solution)', () => {
+  const d = dict('he', 3);
+  assert.ok(isWord(d, 'מזי'), 'still accepted as a guess');
+  assert.ok(!d.familiarSet.has('מזי'));
+  const p = shortestPath(d, 'גדי', 'מזח');
+  assert.ok(!p.includes('מזי') && legal(d, p) && isCommonPath(d, p.slice(1, -1)), p.join(' '));
+  const g = new Game({ dict: d, start: 'גדי', target: 'מזח', par: p.length - 1, path: p });
+  while (!g.done) { const h = g.hint(); assert.ok(h, 'hint available'); assert.notEqual(h.word, 'מזי'); }
+  assert.equal(g.status, 'won');
+});
+
+test('common list is clean: no archaic / biblical words, names or crude words from scripts/dict/rare-he.txt', () => {
+  const rare = readFileSync(new URL('../../scripts/dict/rare-he.txt', import.meta.url), 'utf8').split('\n')
+    .filter((l) => !l.startsWith('#')).flatMap((l) => l.split(/\s+/)).filter(Boolean).map(norm);
+  assert.ok(rare.length > 300);
+  for (const n of [3, 4, 5]) {
+    const d = dict('he', n);
+    for (const w of rare) if (w.length === n) assert.ok(!d.familiarSet.has(w) && !d.puzzleSet.has(w), `${w} is still common`);
+    for (const w of d.puzzle) assert.ok(d.familiarSet.has(w), 'every puzzle word is common');
+  }
+  for (const w of ['מזי', 'אזיז', 'אזוז', 'לדמ', 'קתי', 'רחל', 'משה', 'יהי', 'המה']) assert.ok(!dict('he', w.length).familiarSet.has(w), w);
+  for (const w of ['טוב', 'מדי', 'בית', 'חבר', 'שלומ', 'אוכל', 'משפחה']) assert.ok(dict('he', w.length).familiarSet.has(w), w);
+});
+
+test('1000 puzzles: no hint and no shortest solution ever steps on a word outside the common list', () => {
+  const rng = rngFrom('qa-common-1000');
+  const combos = [];
+  for (const lang of ['he', 'en']) for (const n of [3, 4, 5]) for (const diff of ['easy', 'medium', 'hard']) {
+    if (n === 3 && diff === 'hard') continue;
+    combos.push({ lang, n, diff });
+  }
+  let rareDetours = 0;
+  for (let i = 0; i < 1000; i++) {
+    const { lang, n, diff } = combos[i % combos.length];
+    const d = dict(lang, n);
+    const { min, max } = DIFFICULTY[diff];
+    const p = generatePuzzle(d, { rng, minSteps: min, maxSteps: max, tries: 400 });
+    assert.ok(p, `no puzzle for ${lang}-${n} ${diff}`);
+    // the shown "shortest solution" and the minimum for stars
+    assert.ok(isCommonPath(d, p.path), `rare word in solution ${p.path.join(' ')}`);
+    assert.equal(p.par, distances(d, p.start, { familiarOnly: true }).get(p.target), 'par = minimum over common words');
+    assert.deepEqual(shortestPath(d, p.start, p.target), p.path);
+    // hints all the way from the start: common words only, exactly par hints
+    const g = new Game({ dict: d, start: p.start, target: p.target, par: p.par, path: p.path });
+    while (!g.done) { const h = g.hint(); assert.ok(h, 'hint'); assert.ok(d.familiarSet.has(h.word), `hint gave ${h.word}`); }
+    assert.equal(g.status, 'won'); assert.equal(g.steps, p.par);
+    // the player wanders onto a rare word on their own: the hint continues from it, over common words only
+    const rare = neighbors(d, p.start).find((w) => !d.familiarSet.has(w) && w !== p.target);
+    if (rare) {
+      const g2 = new Game({ dict: d, start: p.start, target: p.target, par: p.par, path: p.path });
+      assert.ok(g2.submit(rare).ok);
+      const from = shortestPath(d, rare, p.target);
+      if (from) { assert.equal(from[0], rare); assert.ok(isCommonPath(d, from.slice(1)), `rare in ${from.join(' ')}`); }
+      let guard = 0;
+      while (!g2.done && guard++ < 40) {
+        const h = g2.hint();
+        if (!h) break; // dead end (every common neighbour already used) – the UI offers undo
+        if (!d.familiarSet.has(h.word)) rareDetours++;
+      }
+      assert.ok(g2.status === 'won' || guard > 0);
+    }
+  }
+  assert.equal(rareDetours, 0, 'a hint stepped onto a rare word');
 });
 
 test('checkMove: not a word, more than one letter, repeat, same, wrong length – with clear Hebrew messages', () => {

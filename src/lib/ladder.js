@@ -149,17 +149,64 @@ function pathFrom(dict, g, s, t, distTo) {
 }
 
 /**
- * Shortest path from `from` to `to` over all valid words. Among all shortest paths it returns the one with the
- * fewest unfamiliar words (so hints and the shown solution use well-known words). null if unreachable.
+ * Shortest path from `from` to `to` that steps ONLY on common words (dict.familiarSet = line 3 of the dictionary file).
+ * The broad dictionary only validates the player's own guesses: hints, the shown "shortest solution" and the minimum
+ * for stars never go through a rare word. `from` itself may be rare (the player got there on their own): the path then
+ * continues from it straight onto common words. Among equal paths: alphabetical. null if no common route exists.
  */
 export function shortestPath(dict, from, to) {
   const g = graphOf(dict);
   const s = g.index.get(norm(from)), t = g.index.get(norm(to));
   if (s === undefined || t === undefined) return null;
   if (s === t) return [dict.valid[s]];
+  const distTo = bfsIdx(g, t, 1e9, true);
+  if (g.fam[s]) return distTo[s] < 0 ? null : pathFrom(dict, g, s, t, distTo);
+  // a rare current word: first step onto the nearest common word, then common words only
+  let best = -1;
+  for (let k = g.off[s]; k < g.off[s + 1]; k++) {
+    const u = g.adj[k];
+    if ((!g.fam[u] && u !== t) || distTo[u] < 0) continue;
+    if (best < 0 || distTo[u] < distTo[best] || (distTo[u] === distTo[best] && dict.valid[u] < dict.valid[best])) best = u;
+  }
+  return best < 0 ? null : [dict.valid[s], ...pathFrom(dict, g, best, t, distTo)];
+}
+
+/** Like shortestPath, and when no route over common words exists, the shortest route with the fewest rare words. */
+export function bestPath(dict, from, to) {
+  const p = shortestPath(dict, from, to);
+  if (p) return p;
+  const g = graphOf(dict);
+  const s = g.index.get(norm(from)), t = g.index.get(norm(to));
+  if (s === undefined || t === undefined) return null;
   const distTo = bfsIdx(g, t);
-  if (distTo[s] < 0) return null;
-  return pathFrom(dict, g, s, t, distTo);
+  return distTo[s] < 0 ? null : pathFrom(dict, g, s, t, distTo);
+}
+
+/**
+ * The hint: the next word from `current` towards `to`, a common word that is not already in the ladder (`used`) and is
+ * as close to the target as possible over common words. Works from a rare word the player reached on their own too.
+ * Only when no common word leads on does it fall back to the shortest route with the fewest rare words.
+ */
+export function nextStep(dict, current, to, used = []) {
+  const g = graphOf(dict);
+  const s = g.index.get(norm(current)), t = g.index.get(norm(to));
+  if (s === undefined || t === undefined || s === t) return null;
+  const seen = new Set(used.map(norm));
+  const distTo = bfsIdx(g, t, 1e9, true);
+  let best = -1;
+  for (let k = g.off[s]; k < g.off[s + 1]; k++) {
+    const u = g.adj[k];
+    if ((!g.fam[u] && u !== t) || distTo[u] < 0 || seen.has(dict.valid[u])) continue;
+    if (best < 0 || distTo[u] < distTo[best] || (distTo[u] === distTo[best] && dict.valid[u] < dict.valid[best])) best = u;
+  }
+  if (best >= 0) return dict.valid[best];
+  const p = bestPath(dict, current, to);
+  return p && p.length > 1 && !seen.has(p[1]) ? p[1] : null;
+}
+
+/** Is every word of the path a common word? (allowRareStart: the player's own rare word; ends: false = only the steps) */
+export function isCommonPath(dict, path, { allowRareStart = false, ends = true } = {}) {
+  return !!path && path.every((w, i) => (i === 0 && allowRareStart) || (!ends && (i === 0 || i === path.length - 1)) || dict.familiarSet.has(norm(w)));
 }
 
 /** Steps (moves) of a path = words − 1. */
@@ -195,8 +242,8 @@ export function mulberry32(seed) {
 export const rngFrom = (seed) => mulberry32(typeof seed === 'number' ? seed : hashStr(String(seed)));
 
 /**
- * Generate a puzzle: start and target are puzzle (common) words, the minimum number of moves is within
- * [minSteps, maxSteps] and a shortest solution exists that uses familiar words only.
+ * Generate a puzzle: start and target are puzzle words, the minimum number of moves over common words is within
+ * [minSteps, maxSteps], and no shorter route through rare words exists (so the minimum is the real minimum).
  * Returns {start, target, par, path, difficulty} or null after `tries` attempts.
  */
 export function generatePuzzle(dict, { rng = Math.random, minSteps = 3, maxSteps = 6, exclude, tries = 200, top = Infinity } = {}) {
@@ -222,8 +269,9 @@ export function generatePuzzle(dict, { rng = Math.random, minSteps = 3, maxSteps
     }
     if (!cands.length) continue;
     const ti = cands[Math.floor(rng() * cands.length)];
-    const distTo = bfsIdx(g, ti);
-    if (distTo[s] !== full[ti]) continue;
+    // the shown solution, the hints and the minimum for stars: common words only
+    const distTo = bfsIdx(g, ti, 1e9, true);
+    if (distTo[s] !== fam[ti]) continue;
     const path = pathFrom(dict, g, s, ti, distTo);
     const par = path.length - 1;
     return { start, target: dict.valid[ti], par, path, difficulty: difficultyOf(par) };

@@ -360,6 +360,8 @@ function persist(spec, game) {
   return res;
 }
 
+// up to this many rungs a result ladder is shown whole; a longer one scrolls inside its column
+const RES_ROWS = 10;
 /** "כל הכבוד!" – your ladder next to the shortest one, stars, time, share, next. */
 function showResult(app, spec, game, res) {
   const won = res.won;
@@ -371,11 +373,11 @@ function showResult(app, spec, game, res) {
   app.innerHTML = `
   <main class="screen result ${won ? 'won' : 'lost'}">
     <h1 class="res-title">${title}</h1>
-    ${won ? `<p class="res-sub muted">${res.steps === res.par ? `פתרתם במספר הצעדים המינימלי: ${res.par} צעדים` : `פתרתם ב-${res.steps} צעדים (המינימום: ${res.par})`}${res.hints ? ` · ${res.hints === 1 ? 'רמז אחד' : `${res.hints} רמזים`}` : ''}</p>`
+    ${won ? `<p class="res-sub muted">${res.steps === res.par ? `פתרתם במספר הצעדים המינימלי: ${res.par} צעדים` : res.steps < res.par ? `פתרתם ב-${res.steps} צעדים – קיצור דרך דרך מילה נדירה!` : `פתרתם ב-${res.steps} צעדים (המינימום: ${res.par})`}${res.hints ? ` · ${res.hints === 1 ? 'רמז אחד' : `${res.hints} רמזים`}` : ''}</p>`
     : `<p class="res-sub muted">${res.status === 'timeout' ? 'הזמן נגמר לפני שהגעתם למטרה.' : ''} ככה אפשר היה לפתור:</p>`}
     <div class="res-ladders">
-      ${words.length ? `<section class="res-col"><h3>הפתרון שלך</h3>${ladderHtml(words, { compact: true, hinted: game?.hinted || [] })}</section>` : ''}
-      <section class="res-col best"><h3>הקצר ביותר: ${best.length - 1} צעדים</h3>${ladderHtml(best, { compact: true })}</section>
+      ${words.length ? `<section class="res-col"><h3>הפתרון שלך</h3><div class="res-scroll ${words.length > RES_ROWS ? 'long' : ''}" style="--n:${spec.len || words[0].length}">${ladderHtml(words, { compact: true, hinted: game?.hinted || [] })}</div></section>` : ''}
+      <section class="res-col best"><h3>הקצר ביותר: ${best.length - 1} צעדים</h3><div class="res-scroll ${best.length > RES_ROWS ? 'long' : ''}" style="--n:${spec.len || best[0]?.length || 4}">${ladderHtml(best, { compact: true })}</div></section>
     </div>
     <div class="res-stats card flat">
       <div class="rs"><span class="rs-ic">${icon('star', { size: 22 })}</span><b class="ltr">${res.stars || 0}/3</b><small>כוכבים</small></div>

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { scoreRound, rankRows, standings } from '../../src/lib/scoring.js';
 import { cleanCode, CODE_RE, roomLink, gameLink, roomFromUrl, shareTargets, roomMessage, gameMessage, shortLinksOn, SHORT_BASE } from '../../src/lib/links.js';
 import { dateKey, addDays, dayIndex, dailyParams, nextStreak, currentStreak, msToMidnight, DAILY_FROM, DAILY_DAYS } from '../../src/lib/daily-core.js';
-import { parseDict, shortestPath, diffCount, isWord, generatePuzzle, rngFrom } from '../../src/lib/ladder.js';
+import { parseDict, shortestPath, diffCount, isWord, generatePuzzle, rngFrom, isCommonPath } from '../../src/lib/ladder.js';
 
 const SITE = 'https://israelb014.github.io/sulam-milim/';
 const json = (p) => JSON.parse(readFileSync(new URL(`../../public/${p}`, import.meta.url), 'utf8'));
@@ -104,7 +104,9 @@ test('shipped daily.json: one valid puzzle per day per language, par = shortest,
       const { len, min, max } = dailyParams(dateKey(addDays(DAILY_FROM, k)));
       const words = path.split(' ');
       assert.equal(start.length, len);
-      assert.ok(par >= min && par <= max, `${lang} day ${k} par ${par}`);
+      // days already played when the common-word list was introduced (until 2026-12-04) kept their words
+      if (k > dayIndex('2026-12-04')) assert.ok(par >= min && par <= max, `${lang} day ${k} par ${par}`);
+      assert.ok(isCommonPath(dict(lang, len), words, { ends: false }), `rare word in daily ${lang} ${k}: ${path}`);
       assert.equal(words.length - 1, par);
       assert.equal(words[0], start); assert.equal(words.at(-1), target);
       if (k % 25 === 0) assert.equal(shortestPath(dict(lang, len), start, target).length - 1, par);
@@ -127,6 +129,7 @@ test('shipped levels.json: 40 levels per language and length, legal paths, slowl
       assert.equal(l.id, i + 1);
       const d = dict(lang, n);
       assert.ok(l.path.every((w) => isWord(d, w)));
+      assert.ok(isCommonPath(d, l.path), `rare word in level ${lang}-${n} ${l.id}: ${l.path.join(' ')}`);
       assert.equal(l.path.length - 1, l.par);
       assert.ok(!seen.has(l.start) && !seen.has(l.target), `${lang}-${n} #${l.id} repeats a word`);
       seen.add(l.start); seen.add(l.target);
