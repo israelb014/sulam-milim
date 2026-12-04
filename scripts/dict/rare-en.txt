@@ -1,0 +1,96 @@
+# Words removed from the English COMMON list (hints, the shown shortest solution and the minimum for stars never use
+# them, and they are never puzzle words). They are still accepted as the player's own guess when they are in ENABLE.
+# Built 04.12.2026: every frequent ENABLE word was checked against the common-word list of SCOWL (size 35, lowercase
+# entries only = no names / abbreviations), then the whole list was reviewed by hand: real words SCOWL lacks were
+# kept (sushi, typo, latte…), and names, interjections and subtitle forms (gimme, whats, cant), archaic words
+# (thou, thee, unto, hark), British spellings, crude and offensive words were removed.
+# 3 letters (378)
+aah aba abs aff aft aga aha ain ala als alt ama ami ana ane ani arf ass att ava ave awa aye baa bah bal bam bap bas
+bel ben bey bio bis biz bob bod bop bos bot bro brr bub bum bur cam cee chi cis col con cor cos cox coz cum cur dag
+dah dal deb dee del dev dex dey dib dis dit doc dol dom don dor dos dow dui dun eau eff ell els emf ems eng ere ern
+ers ess eta eth eve fag fay fen fer fet fey fez fie fil fob fon fop fou foy gad gae gal gam gan gar gat ged gee gen
+gib gie git goa gob gor goy gul guv gyp hae hah haj hao hap haw heh hep hes het hic hie hin hmm hon hoy huh hun hup
+ich ick ids ifs ilk ins jag jay jee jew jib jin joe jun jus kat kay ken kif kip kir koi kor lac lam lar las lat lea
+lee lei lek lev lex ley lib lin lis loo lox lum luv lux mac mae mag mas maw max med mel mem mig mil mim mir mis mol
+mon mor mos mot mun mus nae nah nam nan naw nay neb nee nim nix nob nog noh nom noo nos nub obi ods oft oho oka ole
+ons ooh oot ope ops ora orc oxy pac pah pam pap pas pax ped pee phi pia pic pip piu pix poi pol pom pow pox psi pud
+pug qua rad rah raj ras reb rec ree ref reg rei rem rep res rex rho ria rin roc rom rue sae sal sau sax sec sei sen
+ser sex sha shh sic sim sis ska sod sol sos sot sou sox sri sue sup tae taj tam tao tas tat tau ted tel tet tho thy
+tic til tis tit tod tom tor tsk tui tun tut tux twa tye udo ugh umm ump uns ups uta vac vas vee veg vig vis wan wat
+wee wen wha wiz wog woo wop yah yar yaw yay yea yeh yen yep yin yip yod yom yon yow yuk yum yup zag zed zee zig zin
+zit
+# 4 letters (650)
+abba abed agha ahem ahoy alan alba alec alfa alls alma alps alum ambo amen amin amir amis anal ands anil anna ante
+anti anus ares arse arty arvo auld aver awol axel baal baba babe babu bach bade baht bane barf bast beau beck bene
+berg berm beth bevy bier biff birk blah blam bobs bock bolo bong bonk boob bora bosh bots boyo bozo brad bree bren
+brig bris brit bros brrr bubs bunt burg buts butt caca cade cain cams cant capo carl carr casa cate chad cham chao
+chez chit chon chub ciao clop cobb coca cock coco coed coke cole comp conk conn coon coot cory cowl crap craw cris
+croc crud cunt cuss dada dado dago dahl dale damn dang dato davy debs deco deke dell dere deva dibs dick dido dike
+ding dink dint dirk diss docs doge dojo dolt dona dong dons dope dork dory doss dost doth dozy dram drat duce dude
+duma dyad dyer dyke eddy egad eggy emir eros exec exes eyre fado fags fain fane faro fart faun fave feck feds fess
+fete fiat fido fief fife fink flam flay fora ford foss frag frat frig fuck fuji funk gaby gaff gaga gage gals gama
+gays gees geez gent geta geum gimp giro glen glug gogo gook goop gosh gran grog guan guff gyro haha haji hajj hank
+hark hart hast hath heck heil hell helo hick hogg hoke holm holt homo hong hora hots hove howe hows huck hula hunh
+huns hwan hypo ibis ides iffy imam jake jane jarl java jean jeep jeez jefe jeon jerk jess jews jiao jiff jill jinn
+jive jock joes joey john josh joss juju juke jura kaka kami kana kane kapa kata kayo keck kemp keno kens kent kerb
+kern khan kike kino kirk kohl kook koto kris kudo lacs lakh lama lang lars lats lear lech lees leno lewd lido lima
+ling linn lino lira lire lite lobo loca loch loco lode loos loup lout lowe lube luce lulu luna lune lutz maar mach
+mack mads mage magi mags mako mama mana mano marc mars matt maud maxi maya mays mead meld mesa meta mete meth mica
+mick migs mike milo milt mina minx miri modi mods mojo moll moly mono mons mora morn mort mott mums nada nana narc
+nary nave nazi nene ness neve nibs nigh nils nite noel noir noma nome nona nope nori nosh nous nova nowt nude obit
+offs oink olds omer oohs oops orbs orca orcs orgy otto ouzo palp papa para parr pecs peds peed pees pele pent peri
+pfft phat phew pics pied pika pimp pina pips pish piss pita pixy poco poly pong poof pooh poon poop porn pows prat
+prep prez prig prof psst pubs pugh puja puke puri puss putz quai quid raff raga raja raki rami rand rani rape rath
+raya rebs rees regs reis repo reps rhea rick riff ritz roan rolf rota roti roux rove rube rudd rusk ruth sabe sade
+saki sans sark sass saul scam scat scot scum secs sept sera sexy shad shag shah shat shaw shay shea shim shit shiv
+shri sima sims sire sith slut smut snog soma sone sook soph sora sous spaz spec spic stat suck sulu sump sura suss
+swag syne tach taka tali tarn taro tate tats teal teat tele thee thou thru tics tiki tine ting titi tits toby toke
+toms tony toon toph tora tori toro tort tory tosh toyo trey trig troy tuff tung turd turk tush tuts twas twat twit
+tyke tyne tyre ulna unto ursa vail vale vamp vasa vena vera vert vibe vino vita viva vive vole wack wadi ware wast
+weet weir wets wham whee whew whit whoa whys wich wile wimp wino wont wort wuss wynn yang yeah yens yogi yoni yore
+yuan yuck zaps zeta zing zits
+# 5 letters (836)
+aargh abbas achoo actin adieu adios aegis afire afore aggie aggro ahold alack alamo aline aloha alway amiga amigo
+amour anime annas antsy argon argus ariel arras arses artsy ascot asses aught augur aunty avant avast babel babes
+bairn baldy bally banco barmy bates batty beaut bebop becks beeps begat beget begum belay belle bendy benny beryl
+betel biddy bijou bilbo bilge billy bimbo bitch biter bitsy bitty bleep bloke bloop bluey blume bobby boche bogey
+bogie boing bolus boner boney bongo bonne bonny boobs booby booty boozy boson bosun bower boyar bozos brant brava
+bream brent brill brits britt brock bronc bubby bucko buffy burbs burke busby busty butch butts bwana cabal cabby
+cadre cafes calla campo canst carbs carer carny carol carte cates catty celeb celts ceres chang chemo chevy chico
+china chino chock cholo chook chuck chump cisco cissy claro clary clave clays cline clunk cocks coles colin comer
+comte coney conga congo conte cooch coons corby corky costa cotta craps credo creel creme crick crier crocs croft
+crore croup crump cubby cuddy cully culpa cunts cupid cuppa curia curie cushy cutie cutty dacha daffy dales deary
+deets degas demos derry deuce devon dewar dhoti dicey dicks dicky didst dildo dilly dinar dings dinky dippy divas
+divvy diwan dixit djinn dobby dobie dodgy doggy dolce dongs donna donne doozy dorks dorky dorms dotty dozer drake
+ducky dumas duper duras durst dutch dweeb dykes edema emery emmet ender enema erica euros evert execs faggy fagin
+fagot faker fakir fanny farts fatso faxed faxes fayed fecal feces fella femme fetal fibre firth fitch fiver fixit
+flack footy forme fosse franc frank frere frits fritz fucks gabby gammy ganja garth gator gault gauss geeks geeky
+gemma genii genoa getup gilly gimme gimpy ginny gipsy girly golem golly gonzo gooks gowan grail greek greys griff
+grift groat grout grump guano gulag gunny gutsy gypsy hades hadji hafiz hajji hakim hallo hammy hamza hanks hanky
+harem harpy harry hater haute haves hells henry heres hicks hissy hocus hogan hokey holla homer homey homos honda
+honky hooch hooey hooky hoppy horny horst hotch howdy hoyle hubby hullo humph hunky hurst hussy hydra hydro hymen
+hyoid hyped iliad inter ionic jacky jakes jammy japan jazzy jeeps jenny jerry jesse jihad jimmy jinks jocko jocks
+johns jones judas kanji kappa kaput kazoo kelly kendo kerry kiddo kiddy kinky kissy knave kooks kooky kraft kraut
+labia lacey laird laker lakhs lamia lapis largo laura lazar leant leary lefts lefty leggy legit leone levin lewis
+liana liane liang libra liege lifer limey limos lindy lippy liras litre lobos locos logan logos lolly longs loopy
+lorry lotte lotto louie louis louts luger lumen lupin lupus macon macro madre mafia magus mamas mamba mamie mamma
+mammy manna manos marge maria marly mason massa masse mater matey maths matzo mavis mayan mecca mensa merde merle
+metre midge mikes mille milos minas mirza missy modus moira molly molto momma mommy monde mondo mongo monte mooch
+mopey moray morel mores moron morse mosey mouch mould moxie mucky mungo muzzy myrrh nance nancy nappy narco narcs
+nawab nazis neath nelly nerds nerdy ninny nitro nobby nonce nosey nubia nudes nudie nuked nukes odour offed oomph
+ortho ostia outed overs pacer paddy padre paisa paise pally palsy pansy panty papal pappi pappy paris parry pasha
+passe pater patsy payed peaky pease pedes pedro penis peons perry pesos peter petit phlox piggy pilar pimps piney
+pings pinky pinot pinup piper playa plonk pokey ponce pooch poofs poops popes poppa porgy porky porno poser potty
+pouty prick prima primo priss privy prost psych pubes pubic pukes punky pussy pygmy quads queer quint quirt radon
+rajah ralph rance randy raped rapes ratan razer reals rebar rebus recon reeve renal ricin ricks riffs riley rishi
+ritzy roger roman romeo rondo roper roque rouen rowan sabes sabre sadhu saggy sahib saith sakes sally santo sappy
+saran saree sarge sarin satyr savin savoy sayer sayid scion scots scrip scull seder segue seine semen semis senna
+senor serfs serge servo shalt shank shard shawn sheik shill shits shiva shoji shush sicko sikes silky silva siree
+sissy skeet skiff skint slags sluts smith snafu snell snook snoot sodom softy solon sonny soppy soyuz spake specs
+speer sperm spics spiel spitz squab squaw staph stash stats steed stein stipe strep sucks sucre sully summa sutra
+swain swami swamy swede swiss sykes synch synod tabor taels takin talky tammy tansy tanto tapas tater tates teats
+teddy teeny telex telly temps terra terry tesla tetra texas thane thine thong thunk tippy titty tizzy toady toddy
+tommy tonga torah toros trams tranq trans trier trine trois troth trove trump truss tryst tubby turds turks tushy
+tutti twain twats tween twerp twixt tyres unwed vamps vanda veena vesta vibes vichy vixen voila volta vroom vulva
+wacko wahoo wales walla wally wares webby weber weeny welch welsh wench whats wheal whiny whist whore wiggy wight
+wilco wiles willy wimps wimpy wooly woozy wussy xenia xenon xerox yahoo yeses yikes youse yummy zaire zilch zloty

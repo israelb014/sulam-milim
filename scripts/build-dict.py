@@ -15,7 +15,9 @@ Hebrew
            Every other Hspell form is still accepted as the player's own guess.
 English
   valid  : ENABLE word list (public domain) 3-5 letters.
-  puzzle : FrequencyWords en_50k ∩ ENABLE, minus blocklist.
+  common : the most frequent ENABLE words (FrequencyWords en_50k) minus blocklist minus scripts/dict/rare-en.txt
+           (names, abbreviations, subtitle slang, odd forms, archaic and crude words – reviewed by hand).
+  puzzle : common words, by frequency.
 
 usage: python3 scripts/build-dict.py <src-dir with he_50k.txt en_50k.txt enable1.txt> <out-dir>
 """
@@ -131,13 +133,16 @@ puzzle_en, seen = [], set()
 for line in open(os.path.join(SRC, 'en_50k.txt'), encoding='utf-8'):
     w = line.split()[0].lower()
     if w in enable and w not in seen: seen.add(w); puzzle_en.append(w)
-puzzle_en_all = list(puzzle_en)
-puzzle_en = [w for w in puzzle_en if w not in block_en]
+rare_en = words_file('rare-en.txt')
+COMMON_CAP_EN = {3: 900, 4: 2900, 5: 4200}  # frequency rank (per length) of the last word that can still be "common"
+def common_en(n):
+    ws = [w for w in puzzle_en if len(w) == n][:COMMON_CAP_EN[n]]
+    return [w for w in ws if w not in block_en and w not in rare_en]
+puzzle_en = [w for w in puzzle_en if w not in block_en and w not in rare_en]
 
 # ---------------- write ----------------
 LIMIT = {3: 900, 4: 2200, 5: 2600}       # most frequent clean words per length (Hebrew)
 LIMIT_EN = {3: 700, 4: 1800, 5: 2200}
-FAM = {'en': {3: 800, 4: 2600, 5: 3600}}
 os.makedirs(OUT, exist_ok=True)
 stats = {}
 for lang, valid, puzzle, lim in (('he', valid_he, puzzle_he, LIMIT), ('en', valid_en, puzzle_en, LIMIT_EN)):
@@ -147,7 +152,7 @@ for lang, valid, puzzle, lim in (('he', valid_he, puzzle_he, LIMIT), ('en', vali
         vs = set(v)
         assert all(w in vs for w in p)
         # capped so that solutions don't run through rare words or names seen in subtitles
-        fam = common_he(n) if lang == 'he' else [w for w in puzzle_en if len(w) == n][:FAM['en'][n]]
+        fam = common_he(n) if lang == 'he' else common_en(n)
         fs = set(fam)
         p = [w for w in p if w in fs]   # a puzzle's start / target is always a common word
         # file: line 1 = puzzle words (frequency order), line 2 = all valid words (sorted),

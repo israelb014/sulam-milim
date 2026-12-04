@@ -15,7 +15,7 @@ const FINALS = /[ךםןףץ]/;
 const legal = (d, path) => path.every((w) => isWord(d, w)) && path.every((w, i) => i === 0 || diffCount(w, path[i - 1]) === 1) && new Set(path).size === path.length;
 
 test('dictionaries: sizes, no niqqud, finals folded, puzzle words ⊂ valid words, no duplicates', () => {
-  const min = { 'he-3': [1500, 600], 'he-4': [15000, 1500], 'he-5': [40000, 1500], 'en-3': [800, 500], 'en-4': [3000, 1200], 'en-5': [6000, 1500] };
+  const min = { 'he-3': [1500, 600], 'he-4': [15000, 1500], 'he-5': [40000, 1500], 'en-3': [800, 400], 'en-4': [3000, 1200], 'en-5': [6000, 1500] };
   for (const lang of ['he', 'en']) for (const n of [3, 4, 5]) {
     const d = dict(lang, n);
     const [mv, mp] = min[`${lang}-${n}`];
@@ -113,6 +113,19 @@ test('shortestPath: same word, common words only, length = BFS distance over com
   assert.equal(p.length - 1, distances(d, 'טוב', { familiarOnly: true }).get('כוח'));
 });
 
+test('English common list is clean: nothing from scripts/dict/rare-en.txt, no names / slang / archaic words', () => {
+  const rare = readFileSync(new URL('../../scripts/dict/rare-en.txt', import.meta.url), 'utf8').split('\n')
+    .filter((l) => !l.startsWith('#')).flatMap((l) => l.split(/\s+/)).filter(Boolean);
+  assert.ok(rare.length > 1500);
+  for (const n of [3, 4, 5]) {
+    const d = dict('en', n);
+    for (const w of rare) if (w.length === n) assert.ok(!d.familiarSet.has(w) && !d.puzzleSet.has(w), `${w} is still common`);
+    for (const w of d.puzzle) assert.ok(d.familiarSet.has(w), 'every puzzle word is common');
+  }
+  for (const w of ['ain', 'mads', 'ricks', 'thou', 'thee', 'unto', 'mike', 'peter', 'gimme', 'whats', 'cant', 'yep', 'nah']) assert.ok(!dict('en', w.length).familiarSet.has(w), w);
+  for (const w of ['cat', 'dog', 'home', 'love', 'house', 'water', 'sushi', 'typo']) assert.ok(dict('en', w.length).familiarSet.has(w), w);
+});
+
 test('reported bug: גדי → מזח never goes through the archaic מזי (hint, solution)', () => {
   const d = dict('he', 3);
   assert.ok(isWord(d, 'מזי'), 'still accepted as a guess');
@@ -137,10 +150,10 @@ test('common list is clean: no archaic / biblical words, names or crude words fr
   for (const w of ['טוב', 'מדי', 'בית', 'חבר', 'שלומ', 'אוכל', 'משפחה']) assert.ok(dict('he', w.length).familiarSet.has(w), w);
 });
 
-test('1000 puzzles: no hint and no shortest solution ever steps on a word outside the common list', () => {
-  const rng = rngFrom('qa-common-1000');
+function commonOnly1000(langs, seed) {
+  const rng = rngFrom(seed);
   const combos = [];
-  for (const lang of ['he', 'en']) for (const n of [3, 4, 5]) for (const diff of ['easy', 'medium', 'hard']) {
+  for (const lang of langs) for (const n of [3, 4, 5]) for (const diff of ['easy', 'medium', 'hard']) {
     if (n === 3 && diff === 'hard') continue;
     combos.push({ lang, n, diff });
   }
@@ -176,7 +189,10 @@ test('1000 puzzles: no hint and no shortest solution ever steps on a word outsid
     }
   }
   assert.equal(rareDetours, 0, 'a hint stepped onto a rare word');
-});
+}
+
+test('1000 Hebrew puzzles: no hint and no shortest solution ever steps on a word outside the common list', () => commonOnly1000(['he'], 'qa-common-1000'));
+test('1000 English puzzles: no hint and no shortest solution ever steps on a word outside the common list', () => commonOnly1000(['en'], 'qa-common-en-1000'));
 
 test('checkMove: not a word, more than one letter, repeat, same, wrong length – with clear Hebrew messages', () => {
   const d = dict('he', 3);
