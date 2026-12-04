@@ -55,13 +55,14 @@ test.describe('rooms', () => {
     await typeWord(p1.page, path[1]);
     await expect(page.locator(`.race-strip`)).toContainText('1');
     const hostText = await page.locator('.race-strip').innerText();
-    expect(hostText).not.toContain(display(path[1]));
+    expect(hostText.split(/[^\p{L}]+/u)).not.toContain(display(path[1]));
 
     // host finishes first → live race screen, still no words of others
     await solve(page);
     await expect(page.locator('.race')).toBeVisible();
     await expect(page.locator('.rp-txt')).toContainText('1/3');
-    expect(await page.locator('.race').innerText()).not.toContain(display(path[1]));
+    // whole words only ("שחק" is part of "השחקנים" in the screen text)
+    expect((await page.locator('.race').innerText()).split(/[^\p{L}]+/u)).not.toContain(display(path[1]));
 
     for (const w of path.slice(2)) await typeWord(p1.page, w);
     // p2 takes a detour via hints (in rooms a hint needs no confirmation)

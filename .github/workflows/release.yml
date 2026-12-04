@@ -33,13 +33,18 @@ jobs:
           if [ "$V" != "$D" ]; then echo "::error::package.json is $V but desktop/package.json is $D"; exit 1; fi
           TAG="v$V"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+          HAS_TAG=0; git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null && HAS_TAG=1
+          echo "has_tag=$HAS_TAG" >> "$GITHUB_OUTPUT"
+          # a tag without a published release = an earlier run failed after tagging → build and publish again
+          if [ "$HAS_TAG" = 1 ] && gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" >/dev/null 2>&1; then
             echo "$TAG already released – nothing to do"; echo "go=0" >> "$GITHUB_OUTPUT"
           else
             echo "go=1" >> "$GITHUB_OUTPUT"
           fi
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Create the tag
-        if: steps.v.outputs.go == '1'
+        if: steps.v.outputs.go == '1' && steps.v.outputs.has_tag == '0'
         env:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
