@@ -1,0 +1,10 @@
+import{l as b,i as d,s as h,A as t,R as w,a as f}from"./share-51ZLG7zW.js";document.querySelector(".dl-logo").innerHTML=b();const r=document.getElementById("share-game");r.innerHTML=`${d("share",{size:20})} שתפו את המשחק`;r.onclick=()=>h();const i=navigator.userAgent,c=["android","windows","linux","web"],o=location.hash.slice(1),n=c.includes(o)?o:/Android/i.test(i)?"android":/Windows/i.test(i)?"windows":/Linux/i.test(i)&&!/CrOS/.test(i)?"linux":"web",m=[{id:"android",name:"Android",sub:"קובץ APK · אנדרואיד 7 ומעלה",ic:"android",href:t.apk},{id:"windows",name:"Windows",sub:"מתקין ‎.exe · Windows 10/11",ic:"windows",href:t.exe},{id:"linux",name:"Linux",sub:"‎.deb או AppImage",ic:"linux",href:t.deb,alt:{label:"AppImage",href:t.appimage}},{id:"web",name:"משחק בדפדפן",sub:"בלי התקנה, מכל מכשיר",ic:"globe",href:"../"}];m.sort((e,a)=>(a.id===n)-(e.id===n));document.getElementById("dl-grid").innerHTML=m.map(e=>`
+  <div class="dl-item ${e.id===n?"rec":""}" id="${e.id}">
+    <a class="dl-btn ${e.id===n?"primary":""}" href="${e.href}" data-id="${e.id}">
+      <span class="dl-ic">${d(e.ic,{size:32})}</span>
+      <span class="dl-txt"><b>${e.name}</b><span>${e.sub}</span></span>
+      ${d(e.id==="web"?"arrowLeft":"download",{size:24})}
+    </a>
+    ${e.alt?`<a class="dl-alt" href="${e.alt.href}">${d("download",{size:16})} ${e.alt.label}</a>`:""}
+    ${e.id===n?'<span class="dl-rec">מומלץ למכשיר שלך</span>':""}
+  </div>`).join("");c.includes(o)&&document.getElementById(o)?.scrollIntoView({block:"center"});fetch(`https://api.github.com/repos/${w}/releases/latest`).then(e=>e.ok&&e.json()).then(e=>{if(!e?.tag_name)return;const a=Object.fromEntries((e.assets||[]).map(s=>[s.name,s])),u=s=>a[s]?` · ${(a[s].size/1048576).toFixed(0)}MB`:"";document.getElementById("dl-ver").innerHTML=`גרסה אחרונה: <b class="ltr">${e.tag_name}</b> · <a href="${f}">כל הקבצים</a>`;for(const[s,p]of[["windows","sulam-milim-setup.exe"],["linux","sulam-milim.deb"],["android","sulam-milim.apk"]]){const l=document.querySelector(`[data-id="${s}"] .dl-txt span`);l&&(l.textContent+=u(p))}}).catch(()=>{});
