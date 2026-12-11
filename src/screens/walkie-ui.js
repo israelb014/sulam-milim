@@ -3,9 +3,9 @@ import { icon } from '../lib/icons.js';
 import { esc } from '../lib/dom.js';
 import { openOverlay, toast } from '../lib/ui.js';
 import { walkieFor, REACTIONS, VOICE } from '../lib/walkie.js';
+import { t } from '../lib/i18n.js';
 
 const EXPLAINED = 'sm-mic-explained';
-const REACT_LABEL = { thumbs: 'אהבתי', laugh: 'מצחיק', fire: 'אש', wow: 'וואו', clap: 'מחיאות כפיים', turtle: 'איטי' };
 const R = 38, C = 2 * Math.PI * R;
 
 function isTyping(el) {
@@ -24,16 +24,16 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
   root.className = `walkie in-${where}`;
   root.innerHTML = `
     <div class="wk-status" aria-live="polite"></div>
-    <div class="wk-react-row" role="group" aria-label="תגובות" hidden>
-      ${REACTIONS.map((e, i) => `<button class="wk-react" data-e="${i}" aria-label="${REACT_LABEL[e] || 'תגובה'}">${icon(e, { size: 30 })}</button>`).join('')}
+    <div class="wk-react-row" role="group" aria-label="${t('wk.reactions')}" hidden>
+      ${REACTIONS.map((e, i) => `<button class="wk-react" data-e="${i}" aria-label="${['thumbs', 'laugh', 'fire', 'wow', 'clap', 'turtle'].includes(e) ? t(`wk.r.${e}`) : t('wk.reaction')}">${icon(e, { size: 30 })}</button>`).join('')}
     </div>
     <div class="wk-buttons">
-      <button class="wk-react-toggle" aria-label="תגובות" aria-expanded="false">${icon('smile', { size: 24 })}</button>
-      <button class="wk-mic" aria-label="מכשיר קשר – החזיקו כדי לדבר">
+      <button class="wk-react-toggle" aria-label="${t('wk.reactions')}" aria-expanded="false">${icon('smile', { size: 24 })}</button>
+      <button class="wk-mic" aria-label="${t('wk.mic')}">
         <svg class="wk-ring" viewBox="0 0 84 84" aria-hidden="true"><circle class="wk-track" cx="42" cy="42" r="${R}"/><circle class="wk-bar" cx="42" cy="42" r="${R}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${C.toFixed(2)}"/></svg>
         <span class="wk-ic">${icon('mic', { size: 30 })}</span>
       </button>
-      <span class="wk-label">לחץ ודבר</span>
+      <span class="wk-label">${t('wk.ptt')}</span>
     </div>`;
   document.body.appendChild(root);
   const mic = root.querySelector('.wk-mic');
@@ -56,11 +56,11 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
     mic.setAttribute('aria-disabled', String(offline || unavailable));
     const talkers = [...w.talking.keys()].map(name).filter(Boolean);
     let text = '';
-    if (offline) text = 'אין חיבור – מכשיר הקשר לא זמין';
-    else if (w.rec) text = 'מקליט… שחררו כדי לשלוח';
-    else if (talkers.length) text = `${talkers.join(', ')} ${talkers.length > 1 ? 'מדברים' : 'מדבר'}...`;
+    if (offline) text = t('wk.offline');
+    else if (w.rec) text = t('wk.recording');
+    else if (talkers.length) text = t('wk.talking', { names: talkers.join(', '), many: talkers.length > 1 });
     else if (w.playing) text = `${name(w.playing)}`;
-    else if (unavailable) text = w.perm === 'unsupported' ? 'אין מיקרופון זמין' : 'המיקרופון חסום';
+    else if (unavailable) text = w.perm === 'unsupported' ? t('wk.noMic') : t('wk.blocked');
     else text = hint;
     status.textContent = text;
     status.hidden = !text;
@@ -88,10 +88,10 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
     return new Promise((resolve) => {
       const o = openOverlay(`<div class="center stack">
         <span class="upd-ic">${icon('mic', { size: 32 })}</span>
-        <h2 class="h-lg">מכשיר קשר</h2>
-        <p class="muted" style="margin:0">כדי לשלוח הודעות קול לשחקנים בחדר צריך גישה למיקרופון. מחזיקים את הכפתור כדי לדבר ומשחררים כדי לשלוח. ההודעות לא נשמרות בשום מקום.</p>
-        <button class="btn primary" data-close="ok">אישור</button>
-        <button class="btn" data-close="cancel">לא עכשיו</button>
+        <h2 class="h-lg">${t('wk.title')}</h2>
+        <p class="muted" style="margin:0">${t('wk.explain')}</p>
+        <button class="btn primary" data-close="ok">${t('c.ok')}</button>
+        <button class="btn" data-close="cancel">${t('c.notNow')}</button>
       </div>`, { type: 'modal' });
       o.done.then((v) => resolve(v === 'ok'));
     });
@@ -99,15 +99,15 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
   function deniedHelp() {
     openOverlay(`<div class="center stack">
       <span class="upd-ic">${icon('micOff', { size: 32 })}</span>
-      <h2 class="h-lg">אין גישה למיקרופון</h2>
-      <p class="muted" style="margin:0">כדי להשתמש במכשיר הקשר צריך לאשר גישה למיקרופון: בדפדפן – דרך סמל המנעול שליד הכתובת ← הרשאות ← מיקרופון; באנדרואיד – הגדרות ← אפליקציות ← סולם מילים ← הרשאות ← מיקרופון. אחר כך לחצו שוב על הכפתור.</p>
-      <button class="btn primary" data-close>הבנתי</button>
+      <h2 class="h-lg">${t('wk.deniedTitle')}</h2>
+      <p class="muted" style="margin:0">${t('wk.deniedText')}</p>
+      <button class="btn primary" data-close>${t('c.gotIt')}</button>
     </div>`, { type: 'modal' });
   }
 
   async function press() {
     if (holding || w.rec) return;
-    if (!w.online) { toast('אין חיבור – מכשיר הקשר לא זמין'); return; }
+    if (!w.online) { toast(t('wk.offline')); return; }
     let explained = false;
     try { explained = localStorage.getItem(EXPLAINED) === '1'; } catch {}
     if (w.perm === 'unknown' && !explained) await w.refreshPerm();
@@ -136,7 +136,7 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
     bar.style.strokeDashoffset = C;
     if (!w.rec) return;
     const r = await w.stop();
-    if (r === 'offline') toast('אין חיבור – ההקלטה לא נשלחה');
+    if (r === 'offline') toast(t('wk.notSent'));
     void wasHolding;
   }
 
@@ -175,7 +175,7 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
   row.addEventListener('click', (e) => {
     const b = e.target.closest('[data-e]');
     if (!b) return;
-    if (!w.online) { toast('אין חיבור'); return; }
+    if (!w.online) { toast(t('wk.noNet')); return; }
     w.react(REACTIONS[Number(b.dataset.e)]);
   });
 
@@ -198,7 +198,7 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
     if (!el || !scope.contains(el) || el.dataset.pid === room.me?.id) return;
     const pid = el.dataset.pid;
     w.toggleMute(pid);
-    toast(w.isMuted(pid) ? `${name(pid)} הושתק/ה – ההודעות שלו/ה לא יתנגנו אצלך` : `ההשתקה של ${name(pid)} בוטלה`);
+    toast(w.isMuted(pid) ? t('wk.muted', { name: name(pid) }) : t('wk.unmuted', { name: name(pid) }));
   };
   scope.addEventListener('click', onScopeClick);
 
@@ -208,7 +208,7 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
   let hintTimer;
   const off = w.on((type, data) => {
     if (type === 'react') floatReaction(data);
-    if (type === 'cooldown') { hint = 'אפשר לשלוח הודעה אחת כל 2 שניות'; clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint = ''; render(); }, 1800); }
+    if (type === 'cooldown') { hint = t('wk.cooldown'); clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint = ''; render(); }, 1800); }
     render();
   });
   render();
@@ -233,5 +233,5 @@ export function mountWalkie(scope, room, { where = 'lobby' } = {}) {
   };
 }
 
-export const voiceToggleHtml = (on) => `<label class="card flat voice-row"><span class="ic-wrap">${icon(on ? 'volume' : 'volumeOff')}</span><span class="grow"><b>השמע הודעות קול</b><span class="sub muted small">הודעות מכשיר הקשר של שחקני החדר · לחיצה על שחקן משתיקה אותו אצלך</span></span><span class="switch"><input type="checkbox" id="voice-play" ${on ? 'checked' : ''} aria-label="השמע הודעות קול"><span></span></span></label>`;
+export const voiceToggleHtml = (on) => `<label class="card flat voice-row"><span class="ic-wrap">${icon(on ? 'volume' : 'volumeOff')}</span><span class="grow"><b>${t('wk.voice')}</b><span class="sub muted small">${t('wk.voiceSub')}</span></span><span class="switch"><input type="checkbox" id="voice-play" ${on ? 'checked' : ''} aria-label="${t('wk.voice')}"><span></span></span></label>`;
 export { esc };

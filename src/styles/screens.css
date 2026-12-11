@@ -408,3 +408,20 @@
   .tile { width: 38px; height: 40px; font-size: 23px; }
   .key { font-size: 20px; }
 }
+
+/* ── English mode (LTR). Hebrew keeps every rule above unchanged. ── */
+[dir="ltr"] .ic.flip-x { transform: scaleX(-1); }
+.tiles[dir="ltr"] { direction: ltr; }
+.kbd-en { direction: ltr; }
+[dir="ltr"] .switch span::after { right: auto; left: 3px; }
+[dir="ltr"] .switch input:checked + span::after { transform: translateX(22px); }
+[dir="ltr"] .map-stars { left: auto; right: calc(100% - 30px); }
+[dir="ltr"] .lp-crown { left: auto; right: -4px; }
+[dir="ltr"] .profile-card, [dir="ltr"] .set-row, [dir="ltr"] .upd-notes { text-align: left; }
+
+/* language switch (home bar + settings) and the room-language badge */
+.lang-seg { gap: 4px; padding: 3px; border-radius: 14px; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); }
+.lang-seg button { min-width: 0; height: 36px; padding: 0 11px; font-size: 15px; font-weight: 900; border-radius: 11px; box-shadow: none; }
+.lang-seg button.on { box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(56, 214, 200, .35); transform: none; }
+.lobby-lang { display: flex; justify-content: center; margin-top: -6px; }
+.room-lang { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 14px; color: var(--accent); background: rgba(56, 214, 200, .1); border: 1px solid rgba(56, 214, 200, .35); }

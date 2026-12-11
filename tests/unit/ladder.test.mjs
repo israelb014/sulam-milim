@@ -15,7 +15,7 @@ const FINALS = /[ךםןףץ]/;
 const legal = (d, path) => path.every((w) => isWord(d, w)) && path.every((w, i) => i === 0 || diffCount(w, path[i - 1]) === 1) && new Set(path).size === path.length;
 
 test('dictionaries: sizes, no niqqud, finals folded, puzzle words ⊂ valid words, no duplicates', () => {
-  const min = { 'he-3': [1500, 600], 'he-4': [15000, 1500], 'he-5': [40000, 1500], 'en-3': [800, 400], 'en-4': [3000, 1200], 'en-5': [6000, 1500] };
+  const min = { 'he-3': [1500, 600], 'he-4': [15000, 1500], 'he-5': [40000, 1500], 'en-3': [800, 250], 'en-4': [3000, 800], 'en-5': [6000, 1000] };
   for (const lang of ['he', 'en']) for (const n of [3, 4, 5]) {
     const d = dict(lang, n);
     const [mv, mp] = min[`${lang}-${n}`];

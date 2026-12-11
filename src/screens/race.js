@@ -10,6 +10,7 @@ import { mountWalkie } from './walkie-ui.js';
 import { leaveWithin } from '../lib/room.js';
 import { play } from '../lib/sound.js';
 import { vibrate } from '../lib/haptics.js';
+import { t } from '../lib/i18n.js';
 
 export default function race(app) {
   const room = ctx.room;
@@ -17,7 +18,7 @@ export default function race(app) {
   if (room.phase === 'results') { go('/round', { replace: true }); return; }
   app.innerHTML = `
   <main class="screen race">
-    <header class="appbar"><button class="icon-btn" data-act="leave" aria-label="יציאה מהחדר">${icon('logout', { size: 22 })}</button><h1>מרוץ חי</h1><span class="spacer"></span></header>
+    <header class="appbar"><button class="icon-btn" data-act="leave" aria-label="${t('lb.leaveAria')}">${icon('logout', { size: 22 })}</button><h1>${t('rc.title')}</h1><span class="spacer"></span></header>
     <p class="race-sub muted center"></p>
     <div class="race-lanes"></div>
     <div class="race-foot">
@@ -42,7 +43,7 @@ export default function race(app) {
     const maxSteps = Math.max(r.par + 2, ...prog.map((x) => (x?.steps || 0) + 1));
     const fin = prog.filter((x) => x?.status === 'finished').length;
     const mine = room.progressOf(room.me.id);
-    $('.race-sub').textContent = room.inRound ? (mine?.status === 'finished' ? `סיימת ב-${mine.steps} צעדים! מחכים לשאר השחקנים…` : 'הסבב רץ') : 'הצטרפת באמצע סבב – תשחקו מהסבב הבא';
+    $('.race-sub').textContent = room.inRound ? (mine?.status === 'finished' ? t('rc.finishedWait', { n: mine.steps }) : t('rc.running')) : t('rc.spectator');
     $('.race-lanes').innerHTML = players.map((p, i) => {
       const x = prog[i];
       const steps = x?.steps || 0;
@@ -55,11 +56,11 @@ export default function race(app) {
           <span class="lane-av" style="bottom:calc(${h * 100}% - 18px)">${avatar(p.avatar, { size: 36 })}${done ? `<i class="lane-ok">${icon('check', { size: 14, stroke: 3 })}</i>` : ''}</span>
         </div>
         <b class="lane-name">${esc(room.label(p))}</b>
-        <span class="lane-steps">${done ? 'סיים/ה' : absent ? 'מנותק/ת' : `${steps} צעדים`}</span>
+        <span class="lane-steps">${done ? t('rc.done') : absent ? t('rc.absent') : t('c.steps', { n: steps })}</span>
       </div>`;
     }).join('');
     $('.rp-bar span').style.width = `${(fin / players.length) * 100}%`;
-    $('.rp-txt').textContent = `${fin}/${players.length} סיימו`;
+    $('.rp-txt').textContent = t('rc.finishedCount', { n: fin, of: players.length });
     wk.decorate();
   }
   function tick() {
@@ -86,7 +87,7 @@ export default function race(app) {
     if (type === 'phase' && room.phase === 'results') go('/round', { replace: true });
   });
   app.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-act="leave"]') && await confirmDialog({ title: 'לצאת מהחדר?', ok: 'יציאה', danger: true })) { ctx.room = null; await leaveWithin(room); go('/', { replace: true }); }
+    if (e.target.closest('[data-act="leave"]') && await confirmDialog({ title: t('main.leaveTitle'), ok: t('c.leave'), danger: true })) { ctx.room = null; await leaveWithin(room); go('/', { replace: true }); }
   });
   return () => { clearInterval(timer); off(); wk.destroy(); };
 }

@@ -5,6 +5,7 @@ import { ASSET, RELEASES_URL, SITE_URL } from '../config.js';
 import { roomFromUrl, gameLink } from './links.js';
 import { openOverlay } from './ui.js';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 
 export const isNative = () => Capacitor.isNativePlatform();
 export const isAndroid = () => Capacitor.getPlatform() === 'android';
@@ -62,16 +63,16 @@ export async function checkAppUpdates() {
       const o = openOverlay(`
         <div class="center stack">
           <div class="upd-ic">${icon('download', { size: 34 })}</div>
-          <h2 class="h-lg">גרסה חדשה זמינה</h2>
-          <p class="muted" style="margin:0">גרסה ${latest} של סולם מילים מוכנה (יש לך ${cur}).</p>
+          <h2 class="h-lg">${t('pf.newTitle')}</h2>
+          <p class="muted" style="margin:0">${t('pf.newText', { latest, cur })}</p>
           ${notes ? `<ul class="upd-notes">${notes}</ul>` : ''}
-          <button class="btn primary" data-act="dl">${icon('download')} הורדה והתקנה</button>
-          <button class="btn ghost" data-close>אחר כך</button>
+          <button class="btn primary" data-act="dl">${icon('download')} ${t('pf.install')}</button>
+          <button class="btn ghost" data-close>${t('c.later')}</button>
         </div>`, { type: 'modal' });
       o.node.querySelector('[data-act="dl"]').onclick = () => { o.close(); openExternal(ASSET.apk); };
       o.done.then(() => sessionStorage.setItem(key, '1'));
     } else if (desktop()?.isDeb) {
-      showBanner(`גרסה ${latest} של סולם מילים זמינה`, 'הורדה', ASSET.deb);
+      showBanner(t('pf.banner', { latest }), t('pf.download'), ASSET.deb);
     }
   } catch (e) { console.warn('update check failed', e); }
 }
@@ -81,7 +82,7 @@ export function showBanner(text, cta, url) {
   if (bannerEl) return;
   bannerEl = document.createElement('div');
   bannerEl.className = 'update-banner';
-  bannerEl.innerHTML = `${icon('sparkle')}<span class="grow">${text}</span><button class="btn sm primary">${cta}</button><button class="icon-btn" aria-label="סגירה">${icon('close')}</button>`;
+  bannerEl.innerHTML = `${icon('sparkle')}<span class="grow">${text}</span><button class="btn sm primary">${cta}</button><button class="icon-btn" aria-label="${t('c.close')}">${icon('close')}</button>`;
   bannerEl.querySelector('.btn').onclick = () => (typeof url === 'function' ? url() : openExternal(url || RELEASES_URL));
   bannerEl.querySelector('.icon-btn').onclick = () => { bannerEl.remove(); bannerEl = null; };
   document.body.appendChild(bannerEl);
@@ -96,9 +97,9 @@ export function initAppBanner() {
   const b = document.createElement('div');
   b.className = 'app-banner';
   b.setAttribute('role', 'region');
-  b.setAttribute('aria-label', 'הורדת האפליקציה');
-  b.innerHTML = `<a class="app-banner-link" href="${ASSET.apk}" rel="noopener"><span class="app-banner-ic">${icon('android', { size: 18 })}</span><span class="grow">להורדת האפליקציה (עובדת גם בלי אינטרנט)</span>${icon('download', { size: 18 })}</a>
-    <button class="app-banner-x" aria-label="סגירת הבאנר">${icon('close', { size: 18 })}</button>`;
+  b.setAttribute('aria-label', t('pf.getApp'));
+  b.innerHTML = `<a class="app-banner-link" href="${ASSET.apk}" rel="noopener"><span class="app-banner-ic">${icon('android', { size: 18 })}</span><span class="grow">${t('pf.getAppText')}</span>${icon('download', { size: 18 })}</a>
+    <button class="app-banner-x" aria-label="${t('pf.closeBanner')}">${icon('close', { size: 18 })}</button>`;
   b.querySelector('.app-banner-x').onclick = () => { try { localStorage.setItem(APP_BANNER_KEY, '1'); } catch {} b.remove(); };
   document.body.prepend(b);
 }

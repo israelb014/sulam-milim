@@ -24,10 +24,12 @@ export const gameLink = (short = shortLinksOn()) => (short ? SHORT_BASE : SITE_U
 /** Invite link into a room. */
 export const roomLink = (code, short = shortLinksOn()) => (short ? `${SHORT_BASE}/${code}` : `${SITE_URL}?room=${code}`);
 
-export const gameMessage = (short) =>
-  `גיליתי משחק ממכר: סולם מילים – מחליפים אות אחת בכל צעד ומטפסים ממילה למילה עד המטרה. חידה יומית, שלבים, ומשחק עם חברים – בעברית ובחינם 👉 ${gameLink(short)}`;
-export const roomMessage = (nickname, code, short) =>
-  `${nickname || 'חבר/ה'} מזמין/ה אותך לשחק סולם מילים! קוד החדר: ${code} – לחצו להצטרפות 👉 ${roomLink(code, short)}`;
+export const gameMessage = (short, lang = 'he') => (lang === 'en'
+  ? `I found an addictive game: Word Ladder – change one letter at a time and climb from word to word to the target. Daily puzzle, levels and multiplayer with friends – in English or Hebrew, free 👉 ${gameLink(short)}`
+  : `גיליתי משחק ממכר: סולם מילים – מחליפים אות אחת בכל צעד ומטפסים ממילה למילה עד המטרה. חידה יומית, שלבים, ומשחק עם חברים – בעברית ובחינם 👉 ${gameLink(short)}`);
+export const roomMessage = (nickname, code, short, lang = 'he') => (lang === 'en'
+  ? `${nickname || 'A friend'} invites you to play Word Ladder! Room code: ${code} – tap to join 👉 ${roomLink(code, short)}`
+  : `${nickname || 'חבר/ה'} מזמין/ה אותך לשחק סולם מילים! קוד החדר: ${code} – לחצו להצטרפות 👉 ${roomLink(code, short)}`);
 
 /**
  * Room code from a link that opened the app (Android App Link / deep link), or null.

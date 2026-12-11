@@ -2,12 +2,13 @@
 import { esc } from './dom.js';
 import { displayLetter, norm } from './ladder.js';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 
 /** Wooden letter tiles of a word. `changed` = index of the letter that changed from the previous word. */
 export function tiles(word, { changed = -1, cls = '', size = '' } = {}) {
   const w = norm(word);
   const n = w.length;
-  return `<span class="tiles ${size} ${cls}" dir="rtl">${[...w].map((ch, i) => `<span class="tile ${i === changed ? 'chg' : ''}">${esc(displayLetter(ch, i, n))}</span>`).join('')}</span>`;
+  return `<span class="tiles ${size} ${cls}" dir="${/[a-z]/.test(w) ? 'ltr' : 'rtl'}">${[...w].map((ch, i) => `<span class="tile ${i === changed ? 'chg' : ''}">${esc(displayLetter(ch, i, n))}</span>`).join('')}</span>`;
 }
 
 export function changedIndex(prev, word) {
@@ -20,14 +21,14 @@ export function changedIndex(prev, word) {
  * A ladder of words: index 0 = bottom (start). Rendered top-down (newest on top), each rung numbered by its step.
  * opts.hinted = set of indexes that came from a hint; opts.top = extra HTML for the top rung (the typing row).
  */
-export function ladderHtml(words, { hinted = [], top = '', cls = '', labelStart = 'התחלה', compact = false, mark = null } = {}) {
+export function ladderHtml(words, { hinted = [], top = '', cls = '', labelStart = t('bd.start'), compact = false, mark = null } = {}) {
   const rows = [];
   for (let i = words.length - 1; i >= 0; i--) {
     const isStart = i === 0;
     rows.push(`<div class="rung ${isStart ? 'start' : ''} ${hinted.includes(i) ? 'hinted' : ''} ${mark && mark(i) ? mark(i) : ''}" data-i="${i}">
       <span class="rung-n">${isStart ? (compact ? '' : `<small>${labelStart}</small>`) : i}</span>
       ${tiles(words[i], { changed: changedIndex(words[i - 1], words[i]) })}
-      ${hinted.includes(i) ? `<span class="rung-hint" title="רמז">${icon('bulb', { size: 16 })}</span>` : '<span class="rung-hint"></span>'}
+      ${hinted.includes(i) ? `<span class="rung-hint" title="${t('bd.hint')}">${icon('bulb', { size: 16 })}</span>` : '<span class="rung-hint"></span>'}
     </div>`);
   }
   return `<div class="ladder ${compact ? 'compact' : ''} ${cls}"><span class="rail r1"></span><span class="rail r2"></span>${top}${rows.join('')}</div>`;
@@ -44,10 +45,10 @@ export const QWERTY_TO_HE = { e: 'ק', r: 'ר', t: 'א', y: 'ט', u: 'ו', i: '�
 export function keyboardHtml(lang) {
   const L = LAYOUT[lang] || LAYOUT.he;
   const key = (k) => `<button class="key" data-k="${k}" aria-label="${k}">${lang === 'he' ? k : k.toUpperCase()}</button>`;
-  return `<div class="kbd kbd-${lang}" role="group" aria-label="מקלדת">
-    <div class="krow">${L[0].map(key).join('')}<button class="key wide del" data-k="del" aria-label="מחיקה">${icon('backspace', { size: 24 })}</button>${lang === 'he' ? `<button class="key wide ok" data-k="ok" aria-label="שליחה">${icon('enter', { size: 24 })}</button>` : ''}</div>
+  return `<div class="kbd kbd-${lang}" role="group" aria-label="${t('bd.keyboard')}">
+    <div class="krow">${L[0].map(key).join('')}<button class="key wide del" data-k="del" aria-label="${t('bd.del')}">${icon('backspace', { size: 24 })}</button>${lang === 'he' ? `<button class="key wide ok" data-k="ok" aria-label="${t('bd.enter')}">${icon('enter', { size: 24 })}</button>` : ''}</div>
     <div class="krow">${L[1].map(key).join('')}</div>
-    <div class="krow">${L[2].map(key).join('')}${lang === 'en' ? `<button class="key wide ok" data-k="ok" aria-label="שליחה">${icon('enter', { size: 24 })}</button>` : ''}</div>
+    <div class="krow">${L[2].map(key).join('')}${lang === 'en' ? `<button class="key wide ok" data-k="ok" aria-label="${t('bd.enter')}">${icon('enter', { size: 24 })}</button>` : ''}</div>
   </div>`;
 }
 
@@ -65,9 +66,9 @@ export function keyFromEvent(e, lang) {
   return /^[a-z]$/.test(k) ? k : null;
 }
 
-/** The game logo: a wooden ladder holding the tiles "סולם" / "מילים". */
-export function logoHtml() {
-  const t = (s) => [...s].map((c, i) => `<span class="tile" style="--d:${i * 70}ms">${c}</span>`).join('');
+/** The game logo: a wooden ladder holding the tiles "סולם" / "מילים" (English: WORD / LADDER). */
+export function logoHtml(lang = 'he') {
+  const row = (s) => [...s].map((c, i) => `<span class="tile" style="--d:${i * 70}ms">${c}</span>`).join('');
   return `<div class="logo"><span class="rail r1"></span><span class="rail r2"></span>
-    <div class="logo-row">${t('סולם')}</div><div class="logo-row">${t('מילים')}</div></div>`;
+    <div class="logo-row">${row(lang === 'en' ? 'WORD' : 'סולם')}</div><div class="logo-row">${row(lang === 'en' ? 'LADDER' : 'מילים')}</div></div>`;
 }

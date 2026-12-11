@@ -17,6 +17,7 @@ import { reportCaught } from '../lib/crash.js';
 import { ctx } from '../app.js';
 import { LEVEL_COUNT } from './levels.js';
 import { avatar } from '../lib/avatars.js';
+import { t } from '../lib/i18n.js';
 
 export const playApi = { onBack: null };
 const SAVE_KEY = 'sm-solo-game';
@@ -29,17 +30,17 @@ async function resolve(q) {
     const room = ctx.room;
     const r = room?.round;
     if (!room || !r) return null;
-    return { kind: 'mp', lang: r.lang, len: r.start.length, start: r.start, target: r.target, par: r.par, path: r.path, limitMs: r.limit || 0, roundId: r.id, title: `סבב ${room.state.roundNo}/${room.settings.rounds}` };
+    return { kind: 'mp', lang: r.lang, len: r.start.length, start: r.start, target: r.target, par: r.par, path: r.path, limitMs: r.limit || 0, roundId: r.id, title: t('pl.round', { no: room.state.roundNo, of: room.settings.rounds }) };
   }
   if (q.mode === 'daily') {
     const p = await dailyPuzzle(L);
-    return { kind: 'daily', lang: L, ...p, limitMs: 0, title: 'החידה היומית', key: `daily-${L}-${p.date}` };
+    return { kind: 'daily', lang: L, ...p, limitMs: 0, title: t('pl.daily'), key: `daily-${L}-${p.date}` };
   }
   if (q.mode === 'level') {
     const len = Number(q.len), id = Number(q.id);
     const lv = (await loadJSON('levels'))[`${L}-${len}`]?.find((l) => l.id === id);
     if (!lv) return null;
-    return { kind: 'level', lang: L, len, id, ...lv, limitMs: state.settings.timer ? timeLimitFor(lv.par) : 0, title: `שלב ${id}`, key: `level-${L}-${len}-${id}-${state.settings.timer ? 't' : 'n'}` };
+    return { kind: 'level', lang: L, len, id, ...lv, limitMs: state.settings.timer ? timeLimitFor(lv.par) : 0, title: t('pl.level', { n: id }), key: `level-${L}-${len}-${id}-${state.settings.timer ? 't' : 'n'}` };
   }
   if (q.mode === 'random') {
     const len = Number(q.len) || 4;
@@ -48,7 +49,7 @@ async function resolve(q) {
     const saved = loadSaved();
     if (saved && saved.kind === 'random' && q.resume === '1') return { ...saved.spec };
     const p = generatePuzzle(dict, { minSteps: d.min, maxSteps: len === 3 ? Math.min(d.max, 6) : d.max, tries: 300 }) || generatePuzzle(dict, { minSteps: 3, maxSteps: 6 });
-    return { kind: 'random', lang: L, len, ...p, diff: q.diff, limitMs: state.settings.timer ? timeLimitFor(p.par) : 0, title: `חידה אקראית · ${(DIFFICULTY[q.diff] || DIFFICULTY.medium).label}`, key: `random-${Date.now()}` };
+    return { kind: 'random', lang: L, len, ...p, diff: q.diff, limitMs: state.settings.timer ? timeLimitFor(p.par) : 0, title: t('pl.random', { d: t(`diff.${DIFFICULTY[q.diff] ? q.diff : 'medium'}`) }), key: `random-${Date.now()}` };
   }
   return null;
 }
@@ -58,7 +59,7 @@ function storeSaved(spec, game) { try { localStorage.setItem(SAVE_KEY, JSON.stri
 function clearSaved() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
 
 export default async function playScreen(app, q) {
-  app.innerHTML = `<main class="screen play loading"><div class="loader">${icon('ladder', { size: 42 })}<span>טוען מילון…</span></div></main>`;
+  app.innerHTML = `<main class="screen play loading"><div class="loader">${icon('ladder', { size: 42 })}<span>${t('pl.loading')}</span></div></main>`;
   let spec;
   try { spec = await resolve(q); } catch (e) { reportCaught(e); }
   if (!spec) { go(q.mp === '1' && ctx.room ? '/room' : '/', { replace: true, query: q.mp === '1' && ctx.room ? { code: ctx.room.code } : undefined }); return; }
@@ -93,24 +94,24 @@ export default async function playScreen(app, q) {
   app.innerHTML = `
   <main class="screen play ${spec.kind === 'mp' ? 'is-mp' : ''}" data-len="${n}">
     <header class="play-head">
-      <button class="icon-btn" data-act="exit" aria-label="יציאה">${icon('arrowRight', { size: 24 })}</button>
-      <div class="goal"><span class="goal-l">מטרה:</span> <b class="goal-w">${esc(display(spec.target))}</b></div>
+      <button class="icon-btn" data-act="exit" aria-label="${t('pl.exit')}">${icon('arrowRight', { size: 24, cls: 'flip-x' })}</button>
+      <div class="goal"><span class="goal-l">${t('pl.goal')}</span> <b class="goal-w">${esc(display(spec.target))}</b></div>
       <span class="play-tag">${esc(spec.title || '')}</span>
     </header>
     <div class="lock-row">
       ${ring({ size: 74, stroke: 6, pct: game.matches() / n, cls: 'lock-ring', inner: `<span class="lock-ic">${icon('lock', { size: 30 })}</span>` })}
     </div>
-    ${spec.kind === 'mp' ? `<div class="race-strip" aria-label="מצב השחקנים"></div>${Date.now() < ctx.room.hostToLocal(ctx.room.round.startAt) ? '<div class="countdown" aria-live="assertive"></div>' : ''}` : ''}
+    ${spec.kind === 'mp' ? `<div class="race-strip" aria-label="${t('pl.players')}"></div>${Date.now() < ctx.room.hostToLocal(ctx.room.round.startAt) ? '<div class="countdown" aria-live="assertive"></div>' : ''}` : ''}
     <div class="ladder-area"><div class="err-banner" role="alert" hidden></div><div class="ladder-host"></div></div>
     <div class="play-status">
-      <span class="ps-start">התחלה: <b>${esc(display(spec.start))}</b></span>
-      <span class="ps-steps">צעדים: <b class="steps-n">${game.steps}</b> <span class="dim">· מינימום ${spec.par}</span></span>
+      <span class="ps-start">${t('pl.start')} <b>${esc(display(spec.start))}</b></span>
+      <span class="ps-steps">${t('pl.steps')} <b class="steps-n">${game.steps}</b> <span class="dim">${t('pl.min', { n: spec.par })}</span></span>
       ${ring({ size: 58, stroke: 5, pct: 0, cls: `timer-ring ${spec.limitMs ? '' : 'up'}`, inner: '<span class="t-val ltr">0:00</span>' })}
     </div>
     ${keyboardHtml(L)}
     <div class="play-actions">
-      <button class="btn act-hint" data-act="hint">${icon('bulb', { size: 22 })} רמז</button>
-      <button class="btn ghost act-undo" data-act="undo">${icon('close', { size: 22 })} ביטול</button>
+      <button class="btn act-hint" data-act="hint">${icon('bulb', { size: 22 })} ${t('pl.hint')}</button>
+      <button class="btn ghost act-undo" data-act="undo">${icon('close', { size: 22 })} ${t('pl.undo')}</button>
     </div>
   </main>`;
 
@@ -123,7 +124,7 @@ export default async function playScreen(app, q) {
     for (let i = 0; i < n; i++) {
       const ch = typed[i];
       const ghost = game.current[i];
-      slots.push(ch ? `<span class="tile typed">${esc(i === n - 1 ? display(typed).slice(-1) : ch)}</span>` : `<span class="tile slot ${i === typed.length ? 'cursor' : ''}"><i>${esc(i === n - 1 ? display(game.current).slice(-1) : ghost)}</i></span>`);
+      slots.push(ch ? `<span class="tile typed">${esc(i === n - 1 ? display(typed).slice(-1) : ch.toUpperCase())}</span>` : `<span class="tile slot ${i === typed.length ? 'cursor' : ''}"><i>${esc(i === n - 1 ? display(game.current).slice(-1) : ghost.toUpperCase())}</i></span>`);
     }
     return `<div class="rung typing ${game.done ? 'hidden' : ''}"><span class="rung-n">${game.steps + 1}</span><span class="tiles">${slots.join('')}</span><span class="rung-hint"></span></div>`;
   }
@@ -153,14 +154,14 @@ export default async function playScreen(app, q) {
     errTimer = setTimeout(() => { errEl.hidden = true; }, 2200);
   }
 
-  const SUB = { notword: 'המילה לא נמצאת במילון', multi: 'מותר לשנות רק אות אחת בכל צעד', repeat: 'אי אפשר לחזור למילה שכבר הייתה', same: '', length: '' };
+  const SUB = (reason) => (['notword', 'multi', 'repeat'].includes(reason) ? t(`sub.${reason}`) : '');
   function submit() {
     if (busy || game.done) return;
-    if (typed.length < n) { showError(`צריך ${n} אותיות`); return; }
+    if (typed.length < n) { showError(t('pl.needLetters', { n })); return; }
     const r = game.submit(typed);
     if (!r.ok) {
       if (r.reason === 'timeout') { onEnd(); return; }
-      showError(r.message, SUB[r.reason]);
+      showError(t(`err.${r.reason}`, { n }), SUB(r.reason));
       busy = true;
       setTimeout(() => { typed = ''; busy = false; renderInput(); }, 650);
       return;
@@ -221,7 +222,7 @@ export default async function playScreen(app, q) {
       if (!ok || game.done) return;
       typed = '';
       const h = game.hint();
-      if (!h) { toast('אין רמז זמין מכאן'); return; }
+      if (!h) { toast(t('pl.noHint')); return; }
       sfx('hint'); vibrate('medium');
       renderLadder();
       host.querySelector('.rung[data-i]')?.classList.add('just');
@@ -233,14 +234,14 @@ export default async function playScreen(app, q) {
   });
   async function confirmHint() {
     if (state.seenHintWarn) return true;
-    const ok = await confirmDialog({ title: 'להשתמש ברמז?', text: 'הרמז ממלא את הצעד הבא בדרך הקצרה ביותר – ומוריד כוכב אחד מהתוצאה.', ok: 'כן, רמז', cancel: 'לא עכשיו' });
+    const ok = await confirmDialog({ title: t('pl.hintTitle'), text: t('pl.hintText'), ok: t('pl.hintOk'), cancel: t('c.notNow') });
     if (ok) { state.seenHintWarn = true; save(); }
     return ok;
   }
 
   async function exit() {
     if (spec.kind === 'mp') {
-      if (await confirmDialog({ title: 'לצאת מהחדר?', text: 'הסבב ימשיך בלעדיך.', ok: 'יציאה', danger: true })) { const r = ctx.room; ctx.room = null; await r?.leave(); go('/', { replace: true }); }
+      if (await confirmDialog({ title: t('pl.leaveTitle'), text: t('pl.leaveText'), ok: t('c.leave'), danger: true })) { const r = ctx.room; ctx.room = null; await r?.leave(); go('/', { replace: true }); }
       return;
     }
     if (!game.done) storeSaved(spec, game);
@@ -259,7 +260,7 @@ export default async function playScreen(app, q) {
     if (startLocal && now < startLocal) {
       tVal.textContent = fmtShort(spec.limitMs || 0);
       const sec = Math.ceil((startLocal - now) / 1000);
-      if (cd && cd.dataset.s !== String(sec)) { cd.dataset.s = String(sec); cd.innerHTML = `<b>${sec}</b><span>${esc(display(spec.start))} ← ${esc(display(spec.target))}</span>`; sfx('count'); vibrate('tick'); }
+      if (cd && cd.dataset.s !== String(sec)) { cd.dataset.s = String(sec); cd.innerHTML = `<b>${sec}</b><span>${esc(display(spec.start))} ${t('c.arrow')} ${esc(display(spec.target))}</span>`; sfx('count'); vibrate('tick'); }
       return;
     }
     if (cd) { cd.remove(); sfx('go'); vibrate('heavy'); }
@@ -362,38 +363,38 @@ function persist(spec, game) {
 
 // up to this many rungs a result ladder is shown whole; a longer one scrolls inside its column
 const RES_ROWS = 10;
-/** "כל הכבוד!" – your ladder next to the shortest one, stars, time, share, next. */
+/** The result screen – your ladder next to the shortest one, stars, time, share, next. */
 function showResult(app, spec, game, res) {
   const won = res.won;
   const words = res.words || [];
   const best = res.path || spec.path || [];
-  const title = won ? (res.stars === 3 ? 'מושלם!' : 'כל הכבוד!') : res.status === 'timeout' ? 'נגמר הזמן' : 'לא הפעם';
+  const title = won ? (res.stars === 3 ? t('res.perfect') : t('res.wellDone')) : res.status === 'timeout' ? t('res.timeout') : t('res.notThisTime');
   const nextLevel = spec.kind === 'level' && spec.id < LEVEL_COUNT ? spec.id + 1 : null;
-  const shareTitle = spec.kind === 'daily' ? `סולם מילים · החידה היומית ${spec.date.split('-').reverse().join('.')}` : spec.kind === 'level' ? `סולם מילים · שלב ${spec.id} (${spec.len} אותיות)` : 'סולם מילים';
+  const shareTitle = spec.kind === 'daily' ? t('res.shareDaily', { d: spec.date.split('-').reverse().join('.') }) : spec.kind === 'level' ? t('res.shareLevel', { n: spec.id, len: spec.len }) : t('app.name');
   app.innerHTML = `
   <main class="screen result ${won ? 'won' : 'lost'}">
     <h1 class="res-title">${title}</h1>
-    ${won ? `<p class="res-sub muted">${res.steps === res.par ? `פתרתם במספר הצעדים המינימלי: ${res.par} צעדים` : res.steps < res.par ? `פתרתם ב-${res.steps} צעדים – קיצור דרך דרך מילה נדירה!` : `פתרתם ב-${res.steps} צעדים (המינימום: ${res.par})`}${res.hints ? ` · ${res.hints === 1 ? 'רמז אחד' : `${res.hints} רמזים`}` : ''}</p>`
-    : `<p class="res-sub muted">${res.status === 'timeout' ? 'הזמן נגמר לפני שהגעתם למטרה.' : ''} ככה אפשר היה לפתור:</p>`}
+    ${won ? `<p class="res-sub muted">${res.steps === res.par ? t('res.atMin', { n: res.par }) : res.steps < res.par ? t('res.shortcut', { n: res.steps }) : t('res.solvedIn', { n: res.steps, par: res.par })}${res.hints ? ` · ${t('res.hints', { n: res.hints })}` : ''}</p>`
+    : `<p class="res-sub muted">${res.status === 'timeout' ? t('res.timeoutSub') : ''} ${t('res.howSolve')}</p>`}
     <div class="res-ladders">
-      ${words.length ? `<section class="res-col"><h3>הפתרון שלך</h3><div class="res-scroll ${words.length > RES_ROWS ? 'long' : ''}" style="--n:${spec.len || words[0].length}">${ladderHtml(words, { compact: true, hinted: game?.hinted || [] })}</div></section>` : ''}
-      <section class="res-col best"><h3>הקצר ביותר: ${best.length - 1} צעדים</h3><div class="res-scroll ${best.length > RES_ROWS ? 'long' : ''}" style="--n:${spec.len || best[0]?.length || 4}">${ladderHtml(best, { compact: true })}</div></section>
+      ${words.length ? `<section class="res-col"><h3>${t('res.yours')}</h3><div class="res-scroll ${words.length > RES_ROWS ? 'long' : ''}" style="--n:${spec.len || words[0].length}">${ladderHtml(words, { compact: true, hinted: game?.hinted || [] })}</div></section>` : ''}
+      <section class="res-col best"><h3>${t('res.shortest', { n: best.length - 1 })}</h3><div class="res-scroll ${best.length > RES_ROWS ? 'long' : ''}" style="--n:${spec.len || best[0]?.length || 4}">${ladderHtml(best, { compact: true })}</div></section>
     </div>
     <div class="res-stats card flat">
-      <div class="rs"><span class="rs-ic">${icon('star', { size: 22 })}</span><b class="ltr">${res.stars || 0}/3</b><small>כוכבים</small></div>
-      <div class="rs"><span class="rs-ic">${icon('timer', { size: 22 })}</span><b class="ltr">${fmtShort(res.time)}</b><small>זמן</small></div>
-      <button class="rs" data-act="share"><span class="rs-ic teal">${icon('share', { size: 22 })}</span><b>שיתוף</b><small>תוצאה בלי ספוילר</small></button>
+      <div class="rs"><span class="rs-ic">${icon('star', { size: 22 })}</span><b class="ltr">${res.stars || 0}/3</b><small>${t('res.stars')}</small></div>
+      <div class="rs"><span class="rs-ic">${icon('timer', { size: 22 })}</span><b class="ltr">${fmtShort(res.time)}</b><small>${t('res.time')}</small></div>
+      <button class="rs" data-act="share"><span class="rs-ic teal">${icon('share', { size: 22 })}</span><b>${t('res.share')}</b><small>${t('res.noSpoiler')}</small></button>
     </div>
     ${won ? `<div class="res-stars">${stars(res.stars, { size: 40 })}</div>` : ''}
     <div class="res-actions">
-      <button class="btn ghost" data-act="share2">${icon('share', { size: 22 })} שיתוף</button>
-      ${spec.kind === 'level' ? (nextLevel && won ? `<button class="btn" data-act="next">השלב הבא ${icon('arrowLeft', { size: 22 })}</button>` : `<button class="btn" data-act="retry">${icon('refresh', { size: 22 })} שוב</button>`)
-      : spec.kind === 'random' ? `<button class="btn" data-act="another">${icon('sparkle', { size: 22 })} חידה נוספת</button>`
-      : `<button class="btn" data-act="home">לתפריט</button>`}
+      <button class="btn ghost" data-act="share2">${icon('share', { size: 22 })} ${t('res.share')}</button>
+      ${spec.kind === 'level' ? (nextLevel && won ? `<button class="btn" data-act="next">${t('res.next')} ${icon('arrowLeft', { size: 22, cls: 'flip-x' })}</button>` : `<button class="btn" data-act="retry">${icon('refresh', { size: 22 })} ${t('res.retry')}</button>`)
+      : spec.kind === 'random' ? `<button class="btn" data-act="another">${icon('sparkle', { size: 22 })} ${t('res.another')}</button>`
+      : `<button class="btn" data-act="home">${t('res.menu')}</button>`}
     </div>
-    ${spec.kind === 'level' && won && res.stars < 3 ? `<button class="btn ghost sm center-btn" data-act="retry">${icon('refresh', { size: 18 })} לנסות לשלושה כוכבים</button>` : ''}
-    ${spec.kind === 'daily' ? `<button class="btn ghost sm center-btn" data-act="again">${icon('refresh', { size: 18 })} לשחק שוב (התוצאה לא תשתנה)</button>` : ''}
-    <button class="link-btn" data-act="home2">חזרה לתפריט</button>
+    ${spec.kind === 'level' && won && res.stars < 3 ? `<button class="btn ghost sm center-btn" data-act="retry">${icon('refresh', { size: 18 })} ${t('res.for3')}</button>` : ''}
+    ${spec.kind === 'daily' ? `<button class="btn ghost sm center-btn" data-act="again">${icon('refresh', { size: 18 })} ${t('res.again')}</button>` : ''}
+    <button class="link-btn" data-act="home2">${t('res.backMenu')}</button>
   </main>`;
   if (won && res.stars) res.stars && [0, 1, 2].slice(0, res.stars).forEach((i) => setTimeout(() => sfx('star', { i }), (res.stars === 3 ? 900 : 300) + i * 200));
   app.querySelectorAll('.res-stars .st').forEach((el, i) => { el.style.animationDelay = `${0.25 + i * 0.18}s`; });

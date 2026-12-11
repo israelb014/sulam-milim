@@ -15,9 +15,11 @@ import { CODE_RE, cleanCode } from '../lib/links.js';
 import { MAX_PLAYERS } from '../config.js';
 import { play } from '../lib/sound.js';
 import { reportCaught } from '../lib/crash.js';
+import { t, uiLang, applyLang } from '../lib/i18n.js';
 
-const DIFF = { easy: 'קל', medium: 'בינוני', hard: 'קשה' };
-export const settingsLine = (s) => `${s.len} אותיות · ${s.rounds} סבבים · ${s.timer ? `${s.seconds / 60 === 1 ? 'דקה' : `${s.seconds / 60} דקות`}` : 'בלי טיימר'} · ${DIFF[s.diff] || ''}${s.lang === 'en' ? ' · אנגלית' : ''}`;
+export const settingsLine = (s) => t('lb.line', { len: s.len, rounds: s.rounds, timer: s.timer ? (s.seconds / 60 === 1 ? t('lb.minute') : t('lb.minutes', { n: s.seconds / 60 })) : t('lb.noTimer'), diff: t(`diff.${s.diff}`) });
+/** The room's language, shown in the lobby header for everyone. */
+export const roomLangBadge = (room) => `<span class="room-lang" lang="${room.settings.lang === 'en' ? 'en' : 'he'}">${icon('globe', { size: 16 })}<span>${t(`lang.roomName.${room.settings.lang === 'en' ? 'en' : 'he'}`)}</span></span>`;
 
 export default async function lobby(app, q) {
   const code = cleanCode(q.code);
@@ -25,7 +27,7 @@ export default async function lobby(app, q) {
   let room = ctx.room;
   if (!room || room.code !== code) {
     if (room) { ctx.room = null; leaveWithin(room); }
-    app.innerHTML = `<main class="screen lobby loading"><div class="loader">${icon('users', { size: 42 })}<span>מתחברים לחדר ${code}…</span></div></main>`;
+    app.innerHTML = `<main class="screen lobby loading"><div class="loader">${icon('users', { size: 42 })}<span>${t('lb.connecting', { code })}</span></div></main>`;
     room = new Room({ code, profile: ensureProfile() });
     ctx.room = room;
     attachRoom(room);
@@ -42,12 +44,14 @@ export default async function lobby(app, q) {
     if (room.phase === 'results') { go('/round', { replace: true }); return; }
   }
 
+  const shownLang = applyLang();
   app.innerHTML = `<main class="screen lobby"><header class="appbar">
-      <button class="icon-btn" data-act="leave" aria-label="יציאה מהחדר">${icon('logout', { size: 22 })}</button>
+      <button class="icon-btn" data-act="leave" aria-label="${t('lb.leaveAria')}">${icon('logout', { size: 22 })}</button>
       <h1 class="lobby-title"></h1>
-      <button class="icon-btn" data-act="share" aria-label="שיתוף הזמנה">${icon('share', { size: 22 })}</button>
+      <button class="icon-btn" data-act="share" aria-label="${t('lb.shareAria')}">${icon('share', { size: 22 })}</button>
     </header>
-    <button class="room-code" data-act="copy" aria-label="העתקת קוד החדר"><span>קוד החדר</span><b class="ltr">${code}</b>${icon('copy', { size: 18 })}</button>
+    <div class="lobby-lang"></div>
+    <button class="room-code" data-act="copy" aria-label="${t('lb.copyAria')}"><span>${t('lb.code')}</span><b class="ltr">${code}</b>${icon('copy', { size: 18 })}</button>
     <div class="lobby-players"></div>
     <button class="settings-chip" data-act="settings"></button>
     <div class="lobby-actions"></div>
@@ -59,30 +63,33 @@ export default async function lobby(app, q) {
 
   function render() {
     if (ctx.room !== room) return;
+    // the host switched the room language → redraw everything in it
+    if (uiLang() !== shownLang) { go('/room', { replace: true, query: { code } }); return; }
     const players = room.players;
-    $('.lobby-title').textContent = `לובי החדר - ${players.length}/${MAX_PLAYERS}`;
+    $('.lobby-title').textContent = t('lb.title', { n: players.length, max: MAX_PLAYERS });
+    $('.lobby-lang').innerHTML = roomLangBadge(room);
     const slots = [];
     for (const p of players) {
       const ready = room.isReady(p.id);
       const host = p.id === room.hostId;
       slots.push(`<div class="lp ${ready ? 'ready' : ''} ${p.id === room.me.id ? 'me' : ''}" data-pid="${esc(p.id)}">
-        <span class="lp-av">${avatar(p.avatar, { size: 64 })}${host ? `<span class="lp-crown" title="מארח">${icon('crown', { size: 16 })}</span>` : ''}</span>
+        <span class="lp-av">${avatar(p.avatar, { size: 64 })}${host ? `<span class="lp-crown" title="${t('lb.host')}">${icon('crown', { size: 16 })}</span>` : ''}</span>
         <b class="lp-name">${esc(room.label(p))}</b>
-        <span class="lp-ready" aria-label="${ready ? 'מוכן' : 'עוד לא מוכן'}">${ready ? icon('check', { size: 22, stroke: 3 }) : '<i></i>'}</span>
+        <span class="lp-ready" aria-label="${ready ? t('lb.ready') : t('lb.notReady')}">${ready ? icon('check', { size: 22, stroke: 3 }) : '<i></i>'}</span>
       </div>`);
     }
-    for (let i = players.length; i < MAX_PLAYERS; i++) slots.push(`<div class="lp empty"><span class="lp-av"><span class="lp-ph">${icon('user', { size: 26 })}</span></span><b class="lp-name dim">מחכים…</b><span class="lp-ready"></span></div>`);
+    for (let i = players.length; i < MAX_PLAYERS; i++) slots.push(`<div class="lp empty"><span class="lp-av"><span class="lp-ph">${icon('user', { size: 26 })}</span></span><b class="lp-name dim">${t('lb.waiting')}</b><span class="lp-ready"></span></div>`);
     $('.lobby-players').innerHTML = slots.join('');
-    $('.settings-chip').innerHTML = `${icon('gear', { size: 18 })}<span>${settingsLine(room.settings)}</span>${room.isHost ? `<span class="chip-edit">שינוי</span>` : ''}`;
+    $('.settings-chip').innerHTML = `${icon('gear', { size: 18 })}<span>${settingsLine(room.settings)}</span>${room.isHost ? `<span class="chip-edit">${t('lb.change')}</span>` : ''}`;
     $('.settings-chip').classList.toggle('readonly', !room.isHost);
     const meReady = room.isReady(room.me.id);
     const others = players.filter((p) => p.id !== room.hostId);
     const allReady = others.every((p) => room.isReady(p.id));
     $('.lobby-actions').innerHTML = `
-      <button class="btn ${meReady ? 'teal' : 'ghost'} ready-btn" data-act="ready">${meReady ? icon('check', { size: 22, stroke: 3 }) + ' מוכן!' : 'מוכן'}</button>
-      ${room.isHost ? `<button class="btn start-btn ${allReady ? '' : 'wait'}" data-act="start">${icon('play', { size: 20 })} התחל${allReady ? '' : `<small> (${others.filter((p) => room.isReady(p.id)).length}/${others.length} מוכנים)</small>`}</button>`
-        : `<p class="muted center wait-host">${icon('crown', { size: 16 })} מחכים ש${esc(room.label(players.find((p) => p.id === room.hostId)) || 'המארח')} יתחיל</p>`}
-      ${room.status !== 'online' ? `<p class="net-warn">${icon('wifiOff', { size: 18 })} מתחברים מחדש…</p>` : ''}`;
+      <button class="btn ${meReady ? 'teal' : 'ghost'} ready-btn" data-act="ready">${meReady ? icon('check', { size: 22, stroke: 3 }) + ` ${t('lb.readyBang')}` : t('lb.ready')}</button>
+      ${room.isHost ? `<button class="btn start-btn ${allReady ? '' : 'wait'}" data-act="start">${icon('play', { size: 20 })} ${t('lb.start')}${allReady ? '' : `<small>${t('lb.readyCount', { n: others.filter((p) => room.isReady(p.id)).length, of: others.length })}</small>`}</button>`
+        : `<p class="muted center wait-host">${icon('crown', { size: 16 })} ${t('lb.waitHost', { name: esc(room.label(players.find((p) => p.id === room.hostId)) || t('lb.theHost')) })}</p>`}
+      ${room.status !== 'online' ? `<p class="net-warn">${icon('wifiOff', { size: 18 })} ${t('lb.reconnecting')}</p>` : ''}`;
     $('.voice-host').innerHTML = voiceToggleHtml(walkieFor(room).playEnabled);
     $('#voice-play').onchange = (e) => { walkieFor(room).playEnabled = e.target.checked; state.settings.voice = e.target.checked; save(); };
     wk?.decorate();
@@ -97,19 +104,19 @@ export default async function lobby(app, q) {
     if (a === 'ready') { play('click'); room.setReady(!room.isReady(room.me.id)); }
     else if (a === 'start') {
       const others = room.players.filter((p) => p.id !== room.hostId);
-      if (others.some((p) => !room.isReady(p.id)) && !(await confirmDialog({ title: 'להתחיל בלי לחכות?', text: 'לא כל השחקנים סימנו "מוכן".', ok: 'להתחיל', cancel: 'לחכות' }))) return;
-      try { play('go'); await room.startRound(); } catch (err) { reportCaught(err); toast('לא הצלחנו ליצור חידה – נסו שוב'); }
+      if (others.some((p) => !room.isReady(p.id)) && !(await confirmDialog({ title: t('lb.startTitle'), text: t('lb.startText'), ok: t('lb.startOk'), cancel: t('lb.startWait') }))) return;
+      try { play('go'); await room.startRound(); } catch (err) { reportCaught(err); toast(t('lb.genFail')); }
     }
     else if (a === 'share') shareRoom(room.me.name, code);
-    else if (a === 'copy') { await copyText(code); toast('הקוד הועתק'); }
+    else if (a === 'copy') { await copyText(code); toast(t('cr.copied')); }
     else if (a === 'settings') {
-      if (!room.isHost) { toast('רק המארח משנה הגדרות'); return; }
+      if (!room.isHost) { toast(t('lb.hostOnly')); return; }
       const s = { ...room.settings };
-      const o = openOverlay(`<h2 class="h-md center">הגדרות החדר</h2><div class="cr-settings">${settingsHtml(s)}</div><button class="btn" data-close>סיום</button>`);
-      bindSettings(o.node.querySelector('.cr-settings'), s, (patch) => { room.updateSettings(patch); state.roomSettings = { ...s }; save(); });
+      const o = openOverlay(`<h2 class="h-md center">${t('lb.settings')}</h2><div class="cr-settings">${settingsHtml(s)}</div><button class="btn" data-close>${t('lb.done')}</button>`);
+      bindSettings(o.node.querySelector('.cr-settings'), s, (patch) => { const { lang: _l, ...keep } = s; room.updateSettings(patch); state.roomSettings = { ...keep }; save(); if (patch.lang) o.close(); });
     }
     else if (a === 'leave') {
-      if (await confirmDialog({ title: 'לצאת מהחדר?', text: 'אפשר לחזור עם אותו קוד.', ok: 'יציאה', danger: true })) { ctx.room = null; await leaveWithin(room); go('/', { replace: true }); }
+      if (await confirmDialog({ title: t('main.leaveTitle'), text: t('main.leaveText'), ok: t('c.leave'), danger: true })) { ctx.room = null; await leaveWithin(room); go('/', { replace: true }); }
     }
   });
 

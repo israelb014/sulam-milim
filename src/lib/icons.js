@@ -1,4 +1,5 @@
 // Inline SVG icons (stroke icons on a 24×24 grid). No emoji, no icon fonts, no CDNs.
+import { t } from './i18n.js';
 const P = {
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   help: '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
@@ -76,5 +77,5 @@ export const hasIcon = (n) => !!(P[n] || BRAND[n] || REACT[n]);
 
 /** Row of 3 stars: `n` filled. */
 export function stars(n, { size = 18, cls = '' } = {}) {
-  return `<span class="stars ${cls}" aria-label="${n} מתוך 3 כוכבים">${[0, 1, 2].map((i) => `<span class="st ${i < n ? 'on' : ''}">${icon('star', { size })}</span>`).join('')}</span>`;
+  return `<span class="stars ${cls}" aria-label="${t('c.stars', { n })}">${[0, 1, 2].map((i) => `<span class="st ${i < n ? 'on' : ''}">${icon('star', { size })}</span>`).join('')}</span>`;
 }

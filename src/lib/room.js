@@ -9,6 +9,7 @@ import { loadDict } from './dict.js';
 import { generatePuzzle, DIFFICULTY } from './ladder.js';
 import { scoreRound, rankRows } from './scoring.js';
 import { registerRoom } from './registry.js';
+import { t } from './i18n.js';
 
 const SESSION_KEY = 'sm-room-session';
 const GAME_KEY = 'sm-room-game';
@@ -143,7 +144,7 @@ export class Room {
     const profile = this.profile;
     this.me = {
       id: prev?.id || profile.id + '-' + Math.random().toString(36).slice(2, 6),
-      name: String(profile.name || 'שחקן').slice(0, 14), avatar: Number(profile.avatar) || 0,
+      name: String(profile.name || t('rm.player')).slice(0, 14), avatar: Number(profile.avatar) || 0,
       joinedAt: prev?.joinedAt || Date.now(),
     };
     this.resumed = !!prev;
@@ -337,7 +338,10 @@ export class Room {
   // ---------- host actions ----------
   updateSettings(patch) {
     if (!this.isHost || this.phase === 'playing') return;
+    const langChanged = patch.lang && patch.lang !== this.state.settings.lang;
     this.state.settings = { ...this.state.settings, ...patch };
+    // scores are kept per language: a new room language starts a new table
+    if (langChanged) { this.state.totals = {}; this.state.roundNo = 0; this.state.results = null; }
     this._commit();
   }
 

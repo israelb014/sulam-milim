@@ -22,3 +22,6 @@
 .dl-notes h2 { margin: 0 0 6px; font-size: 20px; }
 .dl-notes ul { padding-inline-start: 20px; line-height: 1.7; margin: 0; color: var(--ink2); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.dl-new { margin: 2px 0 0; padding: 12px 14px; border-radius: 16px; background: rgba(56, 214, 200, .08); border: 1px solid rgba(56, 214, 200, .35); color: var(--ink); text-align: center; font-weight: 600; line-height: 1.5; }
+.dl-new-tag { display: inline-block; padding: 1px 9px; margin-inline-end: 6px; border-radius: 999px; background: var(--accent); color: #062b28; font-weight: 900; font-size: 13px; }
+.dl-new-en { display: block; margin-top: 4px; color: var(--ink2); font-size: 14px; }

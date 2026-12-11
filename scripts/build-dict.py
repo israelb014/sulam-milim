@@ -13,13 +13,15 @@ Hebrew
            suffix, a verb in past / present / future, or a function word), never a prefixed form ("לדם") or a name,
            minus scripts/dict/rare-he.txt (archaic, biblical, names Hspell doesn't mark, crude words) – reviewed by hand.
            Every other Hspell form is still accepted as the player's own guess.
-English
-  valid  : ENABLE word list (public domain) 3-5 letters.
-  common : the most frequent ENABLE words (FrequencyWords en_50k) minus blocklist minus scripts/dict/rare-en.txt
+English (sources: scripts/fetch-en-sources.sh)
+  valid  : ENABLE word list (public domain) 3-5 letters, minus the profanity blocklist scripts/dict/profanity-en.txt
+           (LDNOOBW, CC-BY-4.0) and scripts/dict/blocklist-en.txt. Any of these is a legal move.
+  common : the most frequent ENABLE words (FrequencyWords en_50k) minus both blocklists minus scripts/dict/rare-en.txt
            (names, abbreviations, subtitle slang, odd forms, archaic and crude words – reviewed by hand).
-  puzzle : common words, by frequency.
+           Hints, the shown shortest solution and the minimum for stars use only these.
+  puzzle : start / target words: the first 10,000 words of google-10000-english ∩ ENABLE ∩ common, in that list's order.
 
-usage: python3 scripts/build-dict.py <src-dir with he_50k.txt en_50k.txt enable1.txt> <out-dir>
+usage: python3 scripts/build-dict.py <src-dir with he_50k.txt en_50k.txt enable1.txt google-10000-english.txt> <out-dir>
 """
 import gzip, json, re, subprocess, sys, os
 
@@ -126,23 +128,27 @@ def common_he(n):
     return out
 
 # ---------------- English ----------------
+profanity_en = set(w.lower() for w in blocklist('profanity-en.txt') if re.match('^[a-zA-Z]+$', w))
+block_en = blocklist('blocklist-en.txt') | profanity_en
 enable = set(l.strip() for l in open(os.path.join(SRC, 'enable1.txt')) if re.match('^[a-z]{3,5}$', l.strip()))
+enable -= block_en  # offensive words are not even legal moves
 valid_en = sorted(enable)
-block_en = blocklist('blocklist-en.txt')
-puzzle_en, seen = [], set()
+freq_en, seen = [], set()
 for line in open(os.path.join(SRC, 'en_50k.txt'), encoding='utf-8'):
     w = line.split()[0].lower()
-    if w in enable and w not in seen: seen.add(w); puzzle_en.append(w)
+    if w in enable and w not in seen: seen.add(w); freq_en.append(w)
 rare_en = words_file('rare-en.txt')
 COMMON_CAP_EN = {3: 900, 4: 2900, 5: 4200}  # frequency rank (per length) of the last word that can still be "common"
 def common_en(n):
-    ws = [w for w in puzzle_en if len(w) == n][:COMMON_CAP_EN[n]]
+    ws = [w for w in freq_en if len(w) == n][:COMMON_CAP_EN[n]]
     return [w for w in ws if w not in block_en and w not in rare_en]
-puzzle_en = [w for w in puzzle_en if w not in block_en and w not in rare_en]
+google_en = [l.strip().lower() for l in open(os.path.join(SRC, 'google-10000-english.txt'), encoding='utf-8')][:10000]
+_common_all = set(common_en(3)) | set(common_en(4)) | set(common_en(5))
+puzzle_en = list(dict.fromkeys(w for w in google_en if w in enable and w in _common_all))
 
 # ---------------- write ----------------
 LIMIT = {3: 900, 4: 2200, 5: 2600}       # most frequent clean words per length (Hebrew)
-LIMIT_EN = {3: 700, 4: 1800, 5: 2200}
+LIMIT_EN = {3: 10000, 4: 10000, 5: 10000}  # all of google-10000 ∩ common
 os.makedirs(OUT, exist_ok=True)
 stats = {}
 for lang, valid, puzzle, lim in (('he', valid_he, puzzle_he, LIMIT), ('en', valid_en, puzzle_en, LIMIT_EN)):

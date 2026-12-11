@@ -46,9 +46,9 @@ export const test = base.extend({
   /** Extra device (browser context) on the same Realtime hub. */
   newPlayer: async ({ browser, hub }, use, info) => {
     const made = [];
-    await use(async (name = 'שחקן', { viewport = { width: 390, height: 844 }, avatar = 3 } = {}) => {
+    await use(async (name = 'שחקן', { viewport = { width: 390, height: 844 }, avatar = 3, extra = {} } = {}) => {
       const context = await browser.newContext({ viewport, locale: 'he-IL', hasTouch: true });
-      const m = await installMocks(context, { hub, tag: name, state: seeded(name, avatar) });
+      const m = await installMocks(context, { hub, tag: name, state: seeded(name, avatar, extra) });
       const page = await context.newPage();
       const errors = watchErrors(page, `[${name}] `);
       const p = { context, page, name, errors, ...m };

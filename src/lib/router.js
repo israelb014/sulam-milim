@@ -1,4 +1,5 @@
 import { reportCaught } from './crash.js';
+import { applyLang, t } from './i18n.js';
 // Tiny hash router: #/path?query
 const routes = new Map();
 let current = null;
@@ -38,6 +39,7 @@ export async function render() {
   if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { reportCaught(e); } }
   cleanup = null;
   window.dispatchEvent(new Event('sm:route'));
+  applyLang();
   const id = ++navSeq;
   current = r;
   // fresh #app element per screen: delegated listeners that screens attach to it must not pile up across screens
@@ -52,7 +54,7 @@ export async function render() {
     // a screen failed to render: never leave a blank screen
     reportCaught(e, 'render');
     if (id === navSeq) {
-      app.innerHTML = `<main class="screen center"><div class="card stack mt-l center render-error"><h2 class="h-lg">משהו השתבש</h2><p class="muted" style="margin:0">המסך לא נטען כמו שצריך.</p><button class="btn primary" data-home>לתפריט הראשי</button></div></main>`;
+      app.innerHTML = `<main class="screen center"><div class="card stack mt-l center render-error"><h2 class="h-lg">${t('router.errTitle')}</h2><p class="muted" style="margin:0">${t('router.errText')}</p><button class="btn primary" data-home>${t('router.errHome')}</button></div></main>`;
       app.querySelector('[data-home]').onclick = () => go('/', { replace: true });
     }
     return;

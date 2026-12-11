@@ -3,6 +3,7 @@ import { esc } from './dom.js';
 import { openExternal, isNative, desktop } from './platform.js';
 import { openOverlay, toast } from './ui.js';
 import { icon } from './icons.js';
+import { t, uiLang } from './i18n.js';
 import { gameLink, gameMessage, roomLink, roomMessage, shareTargets } from './links.js';
 
 // Native share sheet inside the Android app (navigator.share does not exist in the Android WebView).
@@ -23,20 +24,20 @@ const emailAvailable = () => true;
  * The one share sheet. `text` is the full ready message (it already contains `link`).
  * Options, in order: native share · copy link · WhatsApp / Telegram / Email.
  */
-export function openShareSheet({ title = 'שיתוף', text, link, subject = 'סולם מילים' }) {
+export function openShareSheet({ title = t('sh.title'), text, link, subject = t('app.name') }) {
   const native = nativeShareKind();
-  const t = shareTargets({ text, link, subject });
+  const tgt = shareTargets({ text, link, subject });
   const o = openOverlay(`
     <h2 class="h-md share-title">${esc(title)}</h2>
     <p class="share-msg">${msgHtml(text)}</p>
     <div class="share-main">
-      ${native ? `<button class="share-opt primary" data-act="native"><span class="share-ic">${icon('share', { size: 24 })}</span><span>שתף</span></button>` : ''}
-      <button class="share-opt" data-act="copy"><span class="share-ic">${icon('link', { size: 24 })}</span><span>העתק קישור</span></button>
+      ${native ? `<button class="share-opt primary" data-act="native"><span class="share-ic">${icon('share', { size: 24 })}</span><span>${t('sh.native')}</span></button>` : ''}
+      <button class="share-opt" data-act="copy"><span class="share-ic">${icon('link', { size: 24 })}</span><span>${t('sh.copy')}</span></button>
     </div>
-    <div class="share-apps" role="group" aria-label="שליחה ישירה">
+    <div class="share-apps" role="group" aria-label="${t('sh.direct')}">
       <button class="share-app wa" data-act="whatsapp"><span class="share-ic">${icon('whatsapp', { size: 26 })}</span><span>WhatsApp</span></button>
       <button class="share-app tg" data-act="telegram"><span class="share-ic">${icon('telegram', { size: 26 })}</span><span>Telegram</span></button>
-      ${emailAvailable() ? `<button class="share-app em" data-act="email"><span class="share-ic">${icon('mail', { size: 26 })}</span><span>אימייל</span></button>` : ''}
+      ${emailAvailable() ? `<button class="share-app em" data-act="email"><span class="share-ic">${icon('mail', { size: 26 })}</span><span>${t('sh.email')}</span></button>` : ''}
     </div>`, { cls: 'share-sheet' });
   const q = (a) => o.node.querySelector(`[data-act="${a}"]`);
   if (native) q('native').onclick = async () => {
@@ -46,27 +47,27 @@ export function openShareSheet({ title = 'שיתוף', text, link, subject = 'ס
       o.close('native');
     } catch (e) {
       // the user closed the system sheet: keep ours open so another option can be picked
-      if (!/abort|cancel/i.test(`${e?.name} ${e?.message}`)) toast('השיתוף לא הצליח – נסו אפשרות אחרת');
+      if (!/abort|cancel/i.test(`${e?.name} ${e?.message}`)) toast(t('sh.failed'));
     }
   };
-  q('copy').onclick = async () => { await copyText(link); toast('הקישור הועתק'); o.close('copy'); };
+  q('copy').onclick = async () => { await copyText(link); toast(t('sh.copied')); o.close('copy'); };
   for (const k of ['whatsapp', 'telegram', 'email']) {
     const b = q(k);
-    if (b) b.onclick = () => { openExternal(t[k]); o.close(k); };
+    if (b) b.onclick = () => { openExternal(tgt[k]); o.close(k); };
   }
   return o;
 }
 
-export const shareGame = () => openShareSheet({ title: 'שתף את המשחק', text: gameMessage(), link: gameLink() });
+export const shareGame = () => openShareSheet({ title: t('sh.game'), text: gameMessage(undefined, uiLang()), link: gameLink() });
 export const shareRoom = (nickname, code) =>
-  openShareSheet({ title: `הזמנה לחדר ${code}`, text: roomMessage(nickname, code), link: roomLink(code), subject: `הזמנה לסולם מילים – חדר ${code}` });
+  openShareSheet({ title: t('sh.invite', { code }), text: roomMessage(nickname, code, undefined, uiLang()), link: roomLink(code), subject: t('sh.inviteSubject', { code }) });
 /** Results: the result text (its last line is the game link). */
-export const shareResult = (text) => openShareSheet({ title: 'שיתוף תוצאה', text, link: gameLink(), subject: 'התוצאה שלי בסולם מילים' });
+export const shareResult = (text) => openShareSheet({ title: t('sh.result'), text, link: gameLink(), subject: t('sh.resultSubject') });
 
 /** Spoiler-free result text: one square per rung (green = minimum reached), like the classic word-game shares. */
 export function resultText({ title, steps, par, time, stars: st, hints = 0 }) {
   const rungs = Array.from({ length: steps }, (_, i) => (i < par ? '🟩' : '🟧')).join('');
-  const lines = [title, `${rungs}`, `${steps} צעדים (המינימום: ${par})${time ? ` · ${time}` : ''}${st ? ` · ${'★'.repeat(st)}${'☆'.repeat(3 - st)}` : ''}${hints ? ` · ${hints} רמזים` : ''}`, gameLink()];
+  const lines = [title, `${rungs}`, `${t('sh.resultLine', { steps, par })}${time ? ` · ${time}` : ''}${st ? ` · ${'★'.repeat(st)}${'☆'.repeat(3 - st)}` : ''}${hints ? ` · ${t('sh.resultHints', { n: hints })}` : ''}`, gameLink()];
   return lines.join('\n');
 }
 

@@ -4,6 +4,7 @@ import { go, back } from '../lib/router.js';
 import { state, save, lang } from '../lib/store.js';
 import { loadJSON } from '../lib/dict.js';
 import { play } from '../lib/sound.js';
+import { t } from '../lib/i18n.js';
 
 export const LEVEL_COUNT = 40;
 export const progressOf = (L, n) => state.progress[`${L}-${n}`] || {};
@@ -21,17 +22,17 @@ export default async function levels(app, q) {
 
   app.innerHTML = `
   <main class="screen levels">
-    ${appBar({ title: 'בחר רמה' })}
+    ${appBar({ title: t('lv.title') })}
     <div class="len-cards" role="tablist">
       ${[3, 4, 5].map((k) => `<button class="len-card ${k === n ? 'on' : ''}" role="tab" aria-selected="${k === n}" data-len="${k}">
-        <b class="len-n">${k}</b><span class="len-t">${k} אותיות</span>
+        <b class="len-n">${k}</b><span class="len-t">${t('c.letters', { n: k })}</span>
         <span class="len-stars">${icon('star', { size: 14 })} ${starsTotal(L, k)}</span>
         <span class="len-prog ltr">${doneCount(L, k)}/${LEVEL_COUNT}</span>
       </button>`).join('')}
     </div>
     <div class="level-tools">
-      <label class="chip-toggle"><span class="switch"><input type="checkbox" id="timer" ${state.settings.timer ? 'checked' : ''}><span></span></span>${icon('timer', { size: 18 })} עם טיימר</label>
-      <button class="chip" data-act="random">${icon('sparkle', { size: 18 })} חידה אקראית</button>
+      <label class="chip-toggle"><span class="switch"><input type="checkbox" id="timer" ${state.settings.timer ? 'checked' : ''}><span></span></span>${icon('timer', { size: 18 })} ${t('lv.timer')}</label>
+      <button class="chip" data-act="random">${icon('sparkle', { size: 18 })} ${t('lv.random')}</button>
     </div>
     <div class="map-wrap">
       <div class="map">
@@ -39,9 +40,9 @@ export default async function levels(app, q) {
         ${list.slice().reverse().map((l) => {
           const s = prog[l.id] || 0;
           const open = unlocked(L, n, l.id);
-          return `<button class="map-rung ${s ? 'done' : ''} ${l.id === current ? 'current' : ''} ${open ? '' : 'locked'}" data-id="${l.id}" ${open ? '' : 'aria-disabled="true"'} aria-label="שלב ${l.id}${s ? `, ${s} כוכבים` : open ? '' : ', נעול'}">
+          return `<button class="map-rung ${s ? 'done' : ''} ${l.id === current ? 'current' : ''} ${open ? '' : 'locked'}" data-id="${l.id}" ${open ? '' : 'aria-disabled="true"'} aria-label="${t('lv.level', { n: l.id })}${s ? t('lv.levelStars', { n: s }) : open ? '' : t('lv.locked')}">
             <span class="map-n">${open ? l.id : icon('lock', { size: 18 })}</span>
-            <span class="map-stars">${s ? stars(s, { size: 15 }) : l.id === current ? '<span class="map-play">שחקו</span>' : ''}</span>
+            <span class="map-stars">${s ? stars(s, { size: 15 }) : l.id === current ? `<span class="map-play">${t('lv.play')}</span>` : ''}</span>
           </button>`;
         }).join('')}
       </div>
@@ -68,12 +69,12 @@ export default async function levels(app, q) {
 
 async function openRandom(n) {
   const { openOverlay } = await import('../lib/ui.js');
-  const o = openOverlay(`<h2 class="h-md center">חידה אקראית · ${n} אותיות</h2>
-    <p class="muted center" style="margin:6px 0 16px">חידה חדשה בכל פעם. בחרו רמת קושי:</p>
+  const o = openOverlay(`<h2 class="h-md center">${t('lv.randomTitle', { n })}</h2>
+    <p class="muted center" style="margin:6px 0 16px">${t('lv.randomSub')}</p>
     <div class="stack">
-      <button class="btn" data-d="easy">קל · 3–4 צעדים</button>
-      <button class="btn" data-d="medium">בינוני · 5–6 צעדים</button>
-      <button class="btn" data-d="hard" ${n === 3 ? 'disabled' : ''}>קשה · 7+ צעדים${n === 3 ? ' (רק 4–5 אותיות)' : ''}</button>
+      <button class="btn" data-d="easy">${t('lv.easy')}</button>
+      <button class="btn" data-d="medium">${t('lv.medium')}</button>
+      <button class="btn" data-d="hard" ${n === 3 ? 'disabled' : ''}>${t('lv.hard')}${n === 3 ? t('lv.hardOnly') : ''}</button>
     </div>`);
   o.node.addEventListener('click', (e) => {
     const b = e.target.closest('[data-d]');

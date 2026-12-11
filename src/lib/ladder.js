@@ -8,16 +8,16 @@ const FINAL = { 'כ': 'ך', 'מ': 'ם', 'נ': 'ן', 'פ': 'ף', 'צ': 'ץ' };
 export function norm(w) {
   return String(w ?? '').trim().toLowerCase().replace(/[ךםןףץ]/g, (c) => FOLD[c]);
 }
-/** Display form: regular letter → final letter at the end of a Hebrew word. */
+/** Display form: regular letter → final letter at the end of a Hebrew word; English in capitals. */
 export function display(w) {
   const s = norm(w);
   if (!s) return s;
   const last = s[s.length - 1];
-  return FINAL[last] ? s.slice(0, -1) + FINAL[last] : s;
+  return (FINAL[last] ? s.slice(0, -1) + FINAL[last] : s).toUpperCase();
 }
 /** Display form of a single letter at position i of a word of length n. */
 export function displayLetter(ch, i, n) {
-  return i === n - 1 && FINAL[ch] ? FINAL[ch] : ch;
+  return i === n - 1 && FINAL[ch] ? FINAL[ch] : ch.toUpperCase();
 }
 
 /** Number of positions where a and b differ (Infinity if lengths differ). */
@@ -213,9 +213,9 @@ export function isCommonPath(dict, path, { allowRareStart = false, ends = true }
 export const stepsOf = (path) => (path ? path.length - 1 : Infinity);
 
 export const DIFFICULTY = {
-  easy: { min: 3, max: 4, label: 'קל' },
-  medium: { min: 5, max: 6, label: 'בינוני' },
-  hard: { min: 7, max: 12, label: 'קשה' },
+  easy: { min: 3, max: 4 },
+  medium: { min: 5, max: 6 },
+  hard: { min: 7, max: 12 },
 };
 export function difficultyOf(steps) {
   if (steps >= 7) return 'hard';

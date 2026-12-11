@@ -1,5 +1,6 @@
 import { el, on } from './dom.js';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 
 const root = () => document.getElementById('overlay-root');
 
@@ -43,7 +44,7 @@ export function openOverlay(html, { type = 'sheet', dismissable = true, onClose,
   return api;
 }
 
-export function confirmDialog({ title, text = '', ok = 'אישור', cancel = 'ביטול', danger = false }) {
+export function confirmDialog({ title, text = '', ok = t('c.ok'), cancel = t('c.cancel'), danger = false }) {
   const o = openOverlay(`
     <h2 class="h-md" style="margin-bottom:8px">${title}</h2>
     ${text ? `<p class="muted" style="margin:0 0 18px">${text}</p>` : ''}
@@ -54,9 +55,9 @@ export function confirmDialog({ title, text = '', ok = 'אישור', cancel = '�
   return o.done.then((v) => v === 'ok');
 }
 
-export function appBar({ title, back = true, end = '', navy = false, backLabel = 'חזרה' }) {
+export function appBar({ title, back = true, end = '', navy = false, backLabel = t('c.back') }) {
   return `<header class="appbar ${navy ? 'navy' : ''}">
-    ${back ? `<button class="icon-btn" data-back aria-label="${backLabel}">${icon('arrowRight', { size: 26 })}</button>` : '<span class="spacer"></span>'}
+    ${back ? `<button class="icon-btn" data-back aria-label="${backLabel}">${icon('arrowRight', { size: 26, cls: 'flip-x' })}</button>` : '<span class="spacer"></span>'}
     <h1>${title}</h1>
     ${end || (navy ? '<span class="spacer"></span>' : '')}
   </header>`;

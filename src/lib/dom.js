@@ -35,7 +35,6 @@ export function fmtDate(ts) {
 }
 
 export function plural(n, one, many) { return n === 1 ? one : `${n} ${many}`; }
-export const clicksLabel = (n) => (n === 1 ? 'קליק אחד' : `${n} קליקים`);
 
 /** SVG progress ring */
 export function ring({ size = 120, stroke = 10, pct = 0, inner = '', cls = '' }) {

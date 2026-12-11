@@ -11,6 +11,7 @@ import { ctx } from './app.js';
 import { recentRoomCode } from './lib/room.js';
 import { CODE_RE } from './lib/links.js';
 import { logoHtml } from './lib/board.js';
+import { t, uiLang, applyLang } from './lib/i18n.js';
 
 import home from './screens/home.js';
 import levels from './screens/levels.js';
@@ -37,13 +38,14 @@ route('/race', race);
 route('/round', round);
 
 load();
+applyLang();
 setGuard((r) => {
   if (!state.seenHowto && r.path === '/' ) return '/howto?first=1';
   return null;
 });
 
 async function leaveRoomConfirm() {
-  if (await confirmDialog({ title: 'לצאת מהחדר?', text: 'אפשר לחזור עם אותו קוד.', ok: 'יציאה', danger: true })) {
+  if (await confirmDialog({ title: t('main.leaveTitle'), text: t('main.leaveText'), ok: t('c.leave'), danger: true })) {
     const r = ctx.room; ctx.room = null; await r?.leave(); go('/', { replace: true });
   }
 }
@@ -51,7 +53,7 @@ async function leaveRoomConfirm() {
 function splash() {
   const el = document.createElement('div');
   el.className = 'splash';
-  el.innerHTML = `<div class="splash-logo">${logoHtml()}</div><h1 class="splash-title">סולם מילים</h1>`;
+  el.innerHTML = `<div class="splash-logo">${logoHtml(uiLang())}</div><h1 class="splash-title">${t('app.name')}</h1>`;
   document.body.appendChild(el);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 1100);
 }
@@ -91,8 +93,8 @@ async function boot() {
     return true;
   });
 
-  window.addEventListener('offline', () => { if (ctx.room) toast('החיבור לאינטרנט נותק – מנסים להתחבר מחדש'); });
-  window.addEventListener('online', () => { if (ctx.room) toast('חזרנו לרשת'); });
+  window.addEventListener('offline', () => { if (ctx.room) toast(t('main.offline')); });
+  window.addEventListener('online', () => { if (ctx.room) toast(t('main.online')); });
 
   // web: offline cache (service worker) – the whole dictionary works without a network after the first visit
   if (!isApp() && 'serviceWorker' in navigator && import.meta.env.PROD && !navigator.webdriver) {
@@ -101,7 +103,7 @@ async function boot() {
   // app updates (Android APK dialog / .deb banner); exe and AppImage update themselves
   setTimeout(checkAppUpdates, 2500);
   desktop()?.onUpdateStatus?.((s) => {
-    if (s?.type === 'downloaded') showBanner(`עדכון ${s.version} מוכן – יותקן בהפעלה הבאה`, 'הפעלה מחדש עכשיו', () => desktop().quitAndInstall?.());
+    if (s?.type === 'downloaded') showBanner(t('main.updReady', { v: s.version }), t('main.updRestart'), () => desktop().quitAndInstall?.());
   });
   if (state.seenVersion !== __APP_VERSION__) { state.seenVersion = __APP_VERSION__; save(); }
   window.addEventListener('beforeunload', () => { ctx.room?.persistSession(); });
